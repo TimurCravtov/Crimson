@@ -63,11 +63,13 @@ export function computeCycleStats(data: CrimsonData, today = todayIso()): CycleS
   const isCalculated = recentCycles.length > 0
   const avgCycleLength = isCalculated ? avg(recentCycles) : defaultCycleLength
 
-  const validPeriodLengths = periods
+  const isOnPeriodNow = (p: PeriodSpan) => diffDays(p.start, today) >= 0 && diffDays(today, p.end) >= 0
+  const completedPeriodLengths = periods
+    .filter((p) => !(periods.length === 1 && isOnPeriodNow(p)))
     .map((p) => p.length)
     .filter((len) => len >= 1 && len <= MAX_VALID_PERIOD)
     .slice(-6)
-  const avgPeriodLength = validPeriodLengths.length > 0 ? avg(validPeriodLengths) : defaultPeriodLength
+  const avgPeriodLength = completedPeriodLengths.length > 0 ? avg(completedPeriodLengths) : defaultPeriodLength
 
   const shortestCycle = validCycles.length ? Math.min(...validCycles) : null
   const longestCycle = validCycles.length ? Math.max(...validCycles) : null

@@ -358,10 +358,9 @@
     color: var(--fg);
   }
   .flow-btn.active {
-    background: var(--bg);
+    background: var(--accent-soft);
     color: var(--accent);
     font-weight: 650;
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
   }
 
   .milestones {
