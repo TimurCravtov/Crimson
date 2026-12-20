@@ -32,16 +32,13 @@
           class="mini-action"
           onclick={() => logPeriodSpan(date, cycleData.settings.defaultPeriodLength)}
         >
-          <Icon name="plus" size={14} />
-          Log {cycleData.settings.defaultPeriodLength}-day period from here
+          Log {cycleData.settings.defaultPeriodLength} days from here
         </button>
       </div>
       <div class="flow-grid">
         {#each FLOW_OPTIONS as opt (opt.id)}
           <button
-            class="flow-btn"
-            class:active={log.flow === opt.id}
-            class:spotting={opt.id === 'spotting'}
+            class={['flow-btn', log.flow === opt.id && 'active', opt.id === 'spotting' && 'spotting']}
             onclick={() => setFlow(date, opt.id)}
           >
             <span class="drops" aria-hidden="true">
@@ -49,7 +46,7 @@
                 <span class="none-dot"></span>
               {:else}
                 {#each Array(opt.drops) as _, i (i)}
-                  <Icon name="drop" size={14} />
+                  <Icon name="drop" size={13} />
                 {/each}
               {/if}
             </span>
@@ -63,11 +60,9 @@
       <h4>Symptoms</h4>
       <div class="chips">
         {#each SYMPTOM_OPTIONS as opt (opt.id)}
-          {@const selected = log.symptoms.includes(opt.id)}
           <button
-            class="chip"
-            class:selected
-            aria-pressed={selected}
+            class={['chip', log.symptoms.includes(opt.id) && 'selected']}
+            aria-pressed={log.symptoms.includes(opt.id)}
             onclick={() => toggleSymptom(date, opt.id)}
           >
             {opt.label}
@@ -80,11 +75,9 @@
       <h4>Mood</h4>
       <div class="chips">
         {#each MOOD_OPTIONS as opt (opt.id)}
-          {@const selected = log.moods.includes(opt.id)}
           <button
-            class="chip mood"
-            class:selected
-            aria-pressed={selected}
+            class={['chip mood', log.moods.includes(opt.id) && 'selected']}
+            aria-pressed={log.moods.includes(opt.id)}
             onclick={() => toggleMood(date, opt.id)}
           >
             {opt.label}
@@ -97,7 +90,7 @@
       <h4>Notes</h4>
       <textarea
         rows="3"
-        placeholder="Sleep, energy, medication, anything you want to remember…"
+        placeholder="Sleep, energy, anything worth remembering…"
         value={log.note}
         oninput={(e) => setNote(date, (e.currentTarget as HTMLTextAreaElement).value)}
       ></textarea>
@@ -105,10 +98,7 @@
 
     <div class="footer">
       {#if hasAnyData}
-        <button class="danger clear-btn" onclick={() => clearDay(date)}>
-          <Icon name="trash" size={15} />
-          Clear day
-        </button>
+        <button class="danger clear-btn" onclick={() => clearDay(date)}>Clear day</button>
       {:else}
         <span></span>
       {/if}
@@ -121,42 +111,41 @@
   .sections {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1.35rem;
   }
   .section-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    flex-wrap: wrap;
     margin-bottom: 0.55rem;
   }
   h4 {
     margin: 0 0 0.55rem;
-    font-size: 0.8rem;
-    font-weight: 700;
+    font-size: 0.72rem;
+    font-weight: 650;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     color: var(--muted);
   }
   .section-head h4 {
     margin: 0;
   }
   .mini-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.28rem 0.65rem;
+    padding: 0.25rem 0.65rem;
     font-size: 0.78rem;
+    font-weight: 600;
     border-radius: 999px;
-    border-color: color-mix(in srgb, var(--accent) 32%, transparent);
     color: var(--accent);
     background: var(--accent-soft);
   }
   .flow-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.4rem;
+    gap: 0.3rem;
+    padding: 0.25rem;
+    background: var(--surface);
+    border-radius: 16px;
   }
   .flow-btn {
     display: flex;
@@ -164,104 +153,90 @@
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    padding: 0.6rem 0.2rem;
-    font-size: 0.76rem;
+    padding: 0.58rem 0.15rem;
+    font-size: 0.74rem;
     font-weight: 550;
     border-radius: 12px;
-    background: var(--surface);
-    border-color: transparent;
+    color: var(--muted);
   }
   .flow-btn .drops {
     display: inline-flex;
     align-items: center;
-    height: 16px;
+    height: 15px;
     color: var(--accent);
   }
   .flow-btn.spotting .drops {
-    opacity: 0.65;
+    opacity: 0.6;
   }
   .none-dot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    border: 1.8px solid var(--muted);
+    border: 1.7px solid var(--muted);
   }
   .flow-btn.active {
-    background: var(--accent);
-    color: var(--accent-fg);
-    border-color: transparent;
-  }
-  .flow-btn.active .drops {
-    color: var(--accent-fg);
-    opacity: 1;
+    background: var(--bg);
+    color: var(--accent);
+    font-weight: 650;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
   }
   .flow-btn.active .none-dot {
-    border-color: var(--accent-fg);
+    border-color: var(--accent);
   }
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.42rem;
+    gap: 0.4rem;
   }
   .chip {
-    padding: 0.38rem 0.78rem;
+    padding: 0.42rem 0.85rem;
     font-size: 0.84rem;
+    font-weight: 500;
     border-radius: 999px;
     background: var(--surface);
-    border-color: transparent;
+    color: var(--fg);
   }
   .chip.selected {
     background: var(--accent-soft);
     color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 42%, transparent);
-    font-weight: 600;
+    font-weight: 650;
   }
   .chip.mood.selected {
     background: var(--fertile-soft);
     color: var(--fertile);
-    border-color: color-mix(in srgb, var(--fertile) 42%, transparent);
   }
   textarea {
     width: 100%;
     resize: vertical;
-    min-height: 76px;
-    padding: 0.75rem 0.85rem;
+    min-height: 78px;
+    padding: 0.8rem 0.9rem;
     font: inherit;
     font-size: 0.92rem;
     color: var(--fg);
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
+    border: none;
+    border-radius: 16px;
     outline: none;
   }
   textarea:focus {
-    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
   }
   .footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding-top: 0.25rem;
+    padding-top: 0.15rem;
   }
   .clear-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.55rem 0.9rem;
+    padding: 0.55rem 0.85rem;
     font-size: 0.88rem;
+    font-weight: 550;
+    border-radius: 999px;
   }
   .done-btn {
-    min-width: 100px;
-    padding: 0.6rem 1.4rem;
-  }
-  @media (max-width: 420px) {
-    .flow-grid {
-      gap: 0.3rem;
-    }
-    .flow-btn {
-      font-size: 0.71rem;
-      padding: 0.55rem 0.1rem;
-    }
+    min-width: 104px;
+    padding: 0.62rem 1.45rem;
+    border-radius: 999px;
   }
 </style>

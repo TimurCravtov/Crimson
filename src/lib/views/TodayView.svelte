@@ -19,12 +19,12 @@
   const phase = $derived(phaseMeta(stats.currentPhase))
   const loggedToday = $derived(isPeriodFlow(todayLog.flow))
 
-  // SVG circular cycle dial geometry
-  const SIZE = 260
+  // Airy, refined circular dial geometry
+  const SIZE = 248
   const CX = SIZE / 2
   const CY = SIZE / 2
-  const R = 104
-  const STROKE = 14
+  const R = 108
+  const STROKE = 8.5
 
   function polar(angleDeg: number, radius = R) {
     const rad = ((angleDeg - 90) * Math.PI) / 180
@@ -56,21 +56,21 @@
   const todayDot = $derived(polar(todayAngle))
 
   const headline = $derived.by(() => {
-    if (!stats.hasHistory) return 'Start tracking'
-    if (stats.isOnPeriodToday && stats.periodDayToday !== null) return `Period day ${stats.periodDayToday}`
-    if (stats.isLate) return `${stats.lateByDays} ${stats.lateByDays === 1 ? 'day' : 'days'} late`
-    if (stats.daysUntilNextPeriod === 0) return 'Expected today'
-    if (stats.daysUntilNextPeriod === 1) return 'Tomorrow'
-    if (stats.daysUntilNextPeriod !== null) return `${stats.daysUntilNextPeriod} days`
+    if (!stats.hasHistory) return 'Ready'
+    if (stats.isOnPeriodToday && stats.periodDayToday !== null) return `Day ${stats.periodDayToday}`
+    if (stats.isLate) return `+${stats.lateByDays}d`
+    if (stats.daysUntilNextPeriod === 0) return 'Today'
+    if (stats.daysUntilNextPeriod !== null) return `${stats.daysUntilNextPeriod}d`
     return `Day ${stats.currentCycleDay ?? 1}`
   })
 
   const subline = $derived.by(() => {
-    if (!stats.hasHistory) return 'Log your period start date'
-    if (stats.isOnPeriodToday) return `Cycle day ${stats.currentCycleDay ?? 1}`
-    if (stats.isLate) return 'Period expected earlier'
-    if (stats.daysUntilNextPeriod !== null) return `until next period · Day ${stats.currentCycleDay ?? 1}`
-    return phase.label
+    if (!stats.hasHistory) return 'Log your first period'
+    if (stats.isOnPeriodToday) return `Period · Cycle day ${stats.currentCycleDay ?? 1}`
+    if (stats.isLate) return 'Period overdue'
+    if (stats.daysUntilNextPeriod === 0) return 'Period expected'
+    if (stats.daysUntilNextPeriod === 1) return 'Until next period'
+    return `Until next period · Day ${stats.currentCycleDay ?? 1}`
   })
 
   const symptomLabels = $derived(
@@ -83,27 +83,30 @@
       .map((id) => MOOD_OPTIONS.find((o) => o.id === id)?.label)
       .filter((x): x is string => !!x),
   )
+  const summaryCount = $derived(symptomLabels.length + moodLabels.length + (todayLog.note.trim() ? 1 : 0))
 </script>
 
 <div class="today">
-  <div class="dial-card">
+  <header class="head-row">
+    <h1 class="page-title">Today</h1>
+    <span class="date-label">{formatShortDate(today)}</span>
+  </header>
+
+  <!-- Open-canvas floating dial (zero outer box clutter) -->
+  <section class="hero">
     <div class="dial-wrap">
-      <svg viewBox="0 0 {SIZE} {SIZE}" class="dial" aria-label="Cycle progress dial">
-        <!-- Base track -->
+      <svg viewBox="0 0 {SIZE} {SIZE}" class="dial" aria-label="Cycle progress">
         <circle cx={CX} cy={CY} r={R} fill="none" stroke="var(--surface-strong)" stroke-width={STROKE} />
 
         {#if stats.hasHistory}
-          <!-- Menstrual phase arc -->
           <path
             d={arcPath(0, periodArcEnd)}
             fill="none"
             stroke="var(--accent)"
             stroke-width={STROKE}
             stroke-linecap="round"
-            opacity="0.88"
           />
 
-          <!-- Fertile window arc -->
           {#if cycleData.settings.showFertileWindow && fertileArcEnd > fertileArcStart}
             <path
               d={arcPath(fertileArcStart, fertileArcEnd)}
@@ -111,65 +114,57 @@
               stroke="var(--fertile)"
               stroke-width={STROKE}
               stroke-linecap="round"
-              opacity="0.65"
+              opacity="0.72"
             />
-            <circle cx={ovuMarker.x} cy={ovuMarker.y} r="4.5" fill="var(--ovulation)" />
+            <circle cx={ovuMarker.x} cy={ovuMarker.y} r="3.5" fill="var(--ovulation)" />
           {/if}
 
-          <!-- Current day marker -->
           <circle
             cx={todayDot.x}
             cy={todayDot.y}
-            r="9.5"
+            r="8"
             fill="var(--bg)"
             stroke={stats.isOnPeriodToday ? 'var(--accent)' : stats.isFertileToday ? 'var(--fertile)' : 'var(--fg)'}
-            stroke-width="3.5"
+            stroke-width="3"
           />
         {/if}
       </svg>
 
       <div class="dial-center">
-        <span class="phase-pill" class:period={stats.isOnPeriodToday} class:fertile={stats.isFertileToday && !stats.isOnPeriodToday}>
+        <span class={['phase-label', stats.isOnPeriodToday && 'period', stats.isFertileToday && !stats.isOnPeriodToday && 'fertile']}>
           {phase.label}
         </span>
-        <h2 class="headline tabular">{headline}</h2>
-        <p class="subline tabular">{subline}</p>
+        <div class="headline tabular">{headline}</div>
+        <div class="subline tabular">{subline}</div>
       </div>
     </div>
 
-    <p class="phase-desc">{phase.description}</p>
-
-    <div class="cta-row">
+    <div class="actions">
       <button class="primary cta" onclick={togglePeriodToday}>
-        <Icon name="drop" size={18} />
-        {loggedToday ? 'Period logged today' : 'Log period today'}
+        <Icon name={loggedToday ? 'check' : 'drop'} size={17} />
+        {loggedToday ? 'Period logged' : 'Log period'}
       </button>
-      <button class="cta secondary" onclick={() => onOpenDay(today)}>
-        <Icon name="note" size={17} />
+      <button class="tonal cta-sec" onclick={() => onOpenDay(today)}>
         Log details
       </button>
     </div>
 
     {#if !stats.hasHistory}
-      <div class="onboarding-links">
-        <button class="link-btn" onclick={onOpenCalendar}>Pick past dates in calendar</button>
-        <span class="dot">·</span>
-        <button class="link-btn" onclick={loadSampleData}>Load sample history</button>
+      <div class="hints">
+        <button class="text-link" onclick={onOpenCalendar}>Pick past dates</button>
+        <span aria-hidden="true">·</span>
+        <button class="text-link" onclick={loadSampleData}>Try sample data</button>
       </div>
     {/if}
-  </div>
+  </section>
 
-  <!-- Quick flow picker for today -->
-  <section class="card">
-    <div class="card-head">
-      <h3>Today's flow</h3>
-      <span class="card-meta">{formatShortDate(today)}</span>
-    </div>
-    <div class="flow-strip">
+  <!-- Calm open-canvas flow row -->
+  <section class="block">
+    <h2 class="section-label">Flow</h2>
+    <div class="flow-row">
       {#each FLOW_OPTIONS as opt (opt.id)}
         <button
-          class="flow-pill"
-          class:active={todayLog.flow === opt.id}
+          class={['flow-btn', todayLog.flow === opt.id && 'active']}
           onclick={() => setFlow(today, opt.id)}
         >
           {opt.label}
@@ -178,56 +173,54 @@
     </div>
   </section>
 
-  <!-- Upcoming milestones -->
+  <!-- Clean hairline milestone strip -->
   {#if stats.hasHistory}
-    <section class="milestones">
-      <div class="milestone">
+    <section class="group milestones" aria-label="Upcoming dates">
+      <div class="m-cell">
         <span class="m-label">Next period</span>
         <strong class="m-value">{stats.nextPeriodStart ? formatShortDate(stats.nextPeriodStart) : '—'}</strong>
-        <span class="m-sub">{stats.isLate ? `${stats.lateByDays}d overdue` : `Est. ${stats.avgPeriodLength} days`}</span>
+        <span class="m-sub">{stats.isLate ? `${stats.lateByDays}d overdue` : `${stats.avgPeriodLength}d typical`}</span>
       </div>
 
       {#if cycleData.settings.showFertileWindow}
-        <div class="milestone fertile">
-          <span class="m-label">Fertile window</span>
-          <strong class="m-value">
-            {stats.fertileStart && stats.fertileEnd
-              ? `${formatShortDate(stats.fertileStart)} – ${formatShortDate(stats.fertileEnd)}`
-              : '—'}
-          </strong>
-          <span class="m-sub">{stats.isFertileToday ? 'Active today' : 'Estimated'}</span>
+        <div class="m-cell">
+          <span class="m-label fertile">Fertile</span>
+          <strong class="m-value">{stats.fertileStart ? formatShortDate(stats.fertileStart) : '—'}</strong>
+          <span class="m-sub">{stats.isFertileToday ? 'Active today' : 'Window starts'}</span>
         </div>
 
-        <div class="milestone ovu">
-          <span class="m-label">Ovulation</span>
+        <div class="m-cell">
+          <span class="m-label ovu">Ovulation</span>
           <strong class="m-value">{stats.ovulationDate ? formatShortDate(stats.ovulationDate) : '—'}</strong>
-          <span class="m-sub">Day {ovuDay} of cycle</span>
+          <span class="m-sub">Day {ovuDay}</span>
         </div>
       {/if}
     </section>
   {/if}
 
-  <!-- Today's logged symptoms/moods/note summary -->
-  <section class="card clickable" role="button" tabindex="0" onclick={() => onOpenDay(today)} onkeydown={(e) => e.key === 'Enter' && onOpenDay(today)}>
-    <div class="card-head">
-      <h3>Today's journal</h3>
-      <span class="card-meta edit-hint">Edit</span>
-    </div>
-    {#if symptomLabels.length === 0 && moodLabels.length === 0 && !todayLog.note.trim()}
-      <p class="empty-note">No symptoms, moods, or notes logged for today yet. Tap to add.</p>
-    {:else}
-      <div class="tag-list">
-        {#each symptomLabels as label}
-          <span class="tag symptom">{label}</span>
-        {/each}
-        {#each moodLabels as label}
-          <span class="tag mood">{label}</span>
-        {/each}
+  <!-- Native flat journal entry row -->
+  <section class="block">
+    <h2 class="section-label">Journal</h2>
+    <button class="group journal-row" onclick={() => onOpenDay(today)}>
+      <div class="j-body">
+        {#if summaryCount === 0}
+          <span class="j-empty">Add symptoms, mood, or a note</span>
+        {:else}
+          <div class="tags">
+            {#each symptomLabels as label}
+              <span class="tag symptom">{label}</span>
+            {/each}
+            {#each moodLabels as label}
+              <span class="tag mood">{label}</span>
+            {/each}
+          </div>
+          {#if todayLog.note.trim()}
+            <p class="note-preview">{todayLog.note}</p>
+          {/if}
+        {/if}
       </div>
-      {#if todayLog.note.trim()}
-        <p class="note-preview">{todayLog.note}</p>
-      {/if}
-    {/if}
+      <span class="chevron"><Icon name="chevronRight" size={18} /></span>
+    </button>
   </section>
 </div>
 
@@ -235,21 +228,32 @@
   .today {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 1.5rem;
   }
-  .dial-card {
+  .head-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .head-row .page-title {
+    margin: 0;
+  }
+  .date-label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .hero {
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
-    padding: 1.5rem 1.25rem 1.35rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 24px;
+    padding: 0.5rem 0 0.25rem;
+    gap: 1.25rem;
   }
   .dial-wrap {
     position: relative;
-    width: min(260px, 72vw);
+    width: min(248px, 68vw);
     aspect-ratio: 1;
     display: grid;
     place-items: center;
@@ -261,200 +265,179 @@
   }
   .dial-center {
     position: absolute;
-    inset: 28px;
+    inset: 26px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.2rem;
-    padding: 0.5rem;
+    text-align: center;
+    gap: 0.22rem;
   }
-  .phase-pill {
+  .phase-label {
     font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-weight: 650;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    padding: 0.22rem 0.6rem;
-    border-radius: 999px;
     color: var(--muted);
-    background: var(--surface-strong);
   }
-  .phase-pill.period {
+  .phase-label.period {
     color: var(--accent);
-    background: var(--accent-soft);
   }
-  .phase-pill.fertile {
+  .phase-label.fertile {
     color: var(--fertile);
-    background: var(--fertile-soft);
   }
   .headline {
-    margin: 0.35rem 0 0;
-    font-size: clamp(1.55rem, 6vw, 1.95rem);
-    font-weight: 750;
-    letter-spacing: -0.025em;
-    line-height: 1.1;
+    font-size: 2.6rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
   }
   .subline {
-    margin: 0.1rem 0 0;
     font-size: 0.84rem;
     color: var(--muted);
   }
-  .phase-desc {
-    max-width: 360px;
-    margin: 0.85rem 0 1.1rem;
-    font-size: 0.88rem;
-    color: var(--muted);
-  }
-  .cta-row {
+
+  .actions {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
     width: 100%;
   }
-  .cta {
+  .cta,
+  .cta-sec {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    min-height: 44px;
-    padding: 0.6rem 1.25rem;
+    height: 46px;
+    padding: 0 1.35rem;
     border-radius: 999px;
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     font-weight: 600;
   }
-  .cta.secondary {
-    background: var(--bg);
-  }
-  .onboarding-links {
+  .hints {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.85rem;
-    font-size: 0.82rem;
+    gap: 0.55rem;
+    margin-top: -0.45rem;
+    font-size: 0.84rem;
     color: var(--muted);
   }
-  .link-btn {
-    border: none;
-    padding: 0.15rem 0.25rem;
-    font-size: 0.82rem;
+  .text-link {
+    padding: 0.2rem 0.25rem;
+    font-size: 0.84rem;
     color: var(--accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  .link-btn:hover {
-    opacity: 0.8;
-  }
-  .dot {
-    opacity: 0.5;
+    font-weight: 550;
   }
 
-  .card {
-    padding: 1rem 1.15rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-  }
-  .card.clickable {
-    cursor: pointer;
-    transition: border-color 140ms ease;
-  }
-  .card.clickable:hover {
-    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  }
-  .card-head {
+  .block {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 0.7rem;
-  }
-  .card-head h3 {
-    margin: 0;
-    font-size: 0.94rem;
-    font-weight: 650;
-  }
-  .card-meta {
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-  .edit-hint {
-    color: var(--accent);
-    font-weight: 600;
+    flex-direction: column;
   }
 
-  .flow-strip {
+  .flow-row {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.35rem;
+    gap: 0.3rem;
+    padding: 0.25rem;
+    background: var(--surface);
+    border-radius: 16px;
   }
-  .flow-pill {
-    padding: 0.5rem 0.25rem;
-    font-size: 0.8rem;
+  .flow-btn {
+    padding: 0.55rem 0.15rem;
+    font-size: 0.78rem;
     font-weight: 550;
-    border-radius: 11px;
-    border-color: transparent;
-    background: var(--bg);
+    color: var(--muted);
+    border-radius: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .flow-pill.active {
-    background: var(--accent);
-    color: var(--accent-fg);
+  .flow-btn:hover:not(.active) {
+    color: var(--fg);
+  }
+  .flow-btn.active {
+    background: var(--bg);
+    color: var(--accent);
     font-weight: 650;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
   }
 
   .milestones {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 0.65rem;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    padding: 0.95rem 0;
   }
-  .milestone {
+  .m-cell {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
-    padding: 0.9rem 1rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    border-top: 3px solid var(--accent);
+    align-items: center;
+    text-align: center;
+    gap: 0.12rem;
+    padding: 0 0.6rem;
+    position: relative;
   }
-  .milestone.fertile {
-    border-top-color: var(--fertile);
-  }
-  .milestone.ovu {
-    border-top-color: var(--ovulation);
+  .m-cell + .m-cell::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12%;
+    bottom: 12%;
+    width: 1px;
+    background: var(--divider);
   }
   .m-label {
-    font-size: 0.74rem;
-    font-weight: 700;
+    font-size: 0.7rem;
+    font-weight: 650;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--muted);
+    color: var(--accent);
+  }
+  .m-label.fertile {
+    color: var(--fertile);
+  }
+  .m-label.ovu {
+    color: var(--ovulation);
   }
   .m-value {
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-weight: 700;
   }
   .m-sub {
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     color: var(--muted);
   }
 
-  .empty-note {
-    margin: 0;
-    font-size: 0.88rem;
+  .journal-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1rem 1rem 1.1rem;
+    text-align: left;
+  }
+  .journal-row:hover {
+    background: var(--surface-strong);
+  }
+  .j-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .j-empty {
+    font-size: 0.92rem;
     color: var(--muted);
   }
-  .tag-list {
+  .tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
   }
   .tag {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
-    padding: 0.25rem 0.6rem;
+    padding: 0.22rem 0.58rem;
     border-radius: 999px;
   }
   .tag.symptom {
@@ -466,17 +449,19 @@
     background: var(--fertile-soft);
   }
   .note-preview {
-    margin: 0.65rem 0 0;
+    margin: 0.5rem 0 0;
     font-size: 0.88rem;
     color: var(--fg);
-    opacity: 0.88;
-    white-space: pre-wrap;
+    opacity: 0.86;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-
-  @media (max-width: 420px) {
-    .flow-pill {
-      font-size: 0.72rem;
-      padding: 0.5rem 0.1rem;
-    }
+  .chevron {
+    color: var(--muted);
+    opacity: 0.65;
+    flex-shrink: 0;
   }
 </style>

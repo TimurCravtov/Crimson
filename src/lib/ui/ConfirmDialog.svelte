@@ -50,12 +50,11 @@
   }
   .card {
     width: 100%;
-    max-width: 360px;
-    padding: 1.25rem;
+    max-width: 340px;
+    padding: 1.35rem;
     background: var(--bg);
     color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: 18px;
+    border-radius: 22px;
     box-shadow: var(--shadow);
   }
   h3 {

@@ -24,8 +24,6 @@
   let tab = $state<Tab>('today')
   let editingDate = $state<string | null>(null)
 
-  const pageTitle = $derived(TABS.find((t) => t.id === tab)?.label ?? '')
-
   $effect(() => {
     applySettings()
   })
@@ -45,7 +43,7 @@
 </script>
 
 <div class="app-shell">
-  <TitleBar title={pageTitle} />
+  <TitleBar />
 
   <main class="scroll-area">
     <div class="container">
@@ -71,13 +69,14 @@
     <div class="tab-inner">
       {#each TABS as item (item.id)}
         <button
-          class="tab-btn"
-          class:active={tab === item.id}
+          class={['tab-btn', tab === item.id && 'active']}
           aria-current={tab === item.id ? 'page' : undefined}
           onclick={() => (tab = item.id)}
         >
-          <Icon name={item.icon} size={20} />
-          <span>{item.label}</span>
+          <span class="pill">
+            <Icon name={item.icon} size={20} />
+          </span>
+          <span class="tab-label">{item.label}</span>
         </button>
       {/each}
     </div>
@@ -100,54 +99,65 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 1.1rem 1rem 1.5rem;
+    padding: 0.35rem 1.25rem 1.75rem;
   }
   .container {
     width: 100%;
-    max-width: 680px;
+    max-width: 600px;
     margin: 0 auto;
   }
 
+  /* Native Material 3-inspired bottom navigation bar: slim capsule behind icon only */
   .tabbar {
     flex-shrink: 0;
-    border-top: 1px solid var(--border);
-    background: color-mix(in srgb, var(--bg) 92%, var(--surface));
-    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--divider);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .tab-inner {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    max-width: 680px;
+    max-width: 600px;
     margin: 0 auto;
-    padding: 0.35rem 0.5rem;
-    gap: 0.25rem;
+    padding: 0.5rem 0.4rem 0.45rem;
   }
   .tab-btn {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.2rem;
-    padding: 0.45rem 0.25rem;
-    border: none;
+    gap: 0.22rem;
+    padding: 0.1rem 0;
     border-radius: 14px;
-    background: transparent;
     color: var(--muted);
     font-size: 0.72rem;
-    font-weight: 600;
+    font-weight: 550;
   }
-  .tab-btn:hover {
-    color: var(--fg);
-    background: color-mix(in srgb, var(--fg) 6%, transparent);
+  .tab-btn:active {
+    transform: none;
+  }
+  .pill {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 30px;
+    border-radius: 999px;
+    transition: background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease;
+  }
+  .tab-btn:hover .pill {
+    background: color-mix(in srgb, var(--fg) 5%, transparent);
   }
   .tab-btn.active {
-    color: var(--accent);
-    background: var(--accent-soft);
+    color: var(--fg);
+    font-weight: 650;
   }
-
-  :global(html.mobile) .tab-btn {
-    padding: 0.55rem 0.25rem;
-    font-size: 0.74rem;
+  .tab-btn.active .pill {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .tab-label {
+    letter-spacing: 0.01em;
   }
 </style>

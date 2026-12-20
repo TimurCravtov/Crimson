@@ -5,9 +5,7 @@
   import { isMobile, isWeb } from '../platform/platform'
   import Icon from './Icon.svelte'
 
-  let { title = '' }: { title?: string } = $props()
-
-  // Custom frameless title bar on Windows desktop (matching Readahead); clean toolbar on mobile & web.
+  // Custom frameless title bar on Windows desktop (matching Readahead); whisper-quiet safe-area bar on mobile & web.
   const custom = !isWeb && !isMobile && navigator.userAgent.includes('Windows')
   const win = getCurrentWindow()
   let maximized = $state(false)
@@ -23,15 +21,11 @@
   })
 </script>
 
-<div class="shell">
+<div class={['shell', custom && 'desktop']}>
   {#if custom}
     <div class="titlebar" data-tauri-drag-region>
-      <img class="logo" src={logo} alt="Crimson" data-tauri-drag-region />
+      <span class="mark" style:--logo="url({logo})" data-tauri-drag-region></span>
       <span class="app" data-tauri-drag-region>Crimson</span>
-      {#if title}
-        <span class="sep" data-tauri-drag-region>·</span>
-        <span class="subtitle" data-tauri-drag-region>{title}</span>
-      {/if}
       <div class="spacer" data-tauri-drag-region></div>
       <button
         class="ghost nav"
@@ -39,7 +33,7 @@
         title="{fullscreen.on ? 'Exit full screen' : 'Full screen'} (F11)"
         aria-label="Full screen"
       >
-        <Icon name={fullscreen.on ? 'exitFullscreen' : 'fullscreen'} size={17} />
+        <Icon name={fullscreen.on ? 'exitFullscreen' : 'fullscreen'} size={16} />
       </button>
       <div class="controls">
         <button aria-label="Minimize" onclick={() => win.minimize()}>
@@ -54,18 +48,14 @@
       </div>
     </div>
   {:else}
-    <div class="toolbar">
+    <div class="topbar">
       <div class="brand">
-        <img class="logo" src={logo} alt="Crimson" />
+        <span class="mark" style:--logo="url({logo})"></span>
         <span class="app">Crimson</span>
       </div>
-      {#if title}
-        <span class="subtitle">{title}</span>
-      {/if}
-      <div class="spacer"></div>
       {#if !isMobile}
         <button class="ghost nav" onclick={toggleFullscreen} title="Full screen" aria-label="Full screen">
-          <Icon name={fullscreen.on ? 'exitFullscreen' : 'fullscreen'} size={17} />
+          <Icon name={fullscreen.on ? 'exitFullscreen' : 'fullscreen'} size={16} />
         </button>
       {/if}
     </div>
@@ -77,19 +67,22 @@
     flex-shrink: 0;
     background: var(--bg);
     padding-top: env(safe-area-inset-top);
-    border-bottom: 1px solid var(--border);
+  }
+  .shell.desktop {
+    border-bottom: 1px solid var(--divider);
   }
   .titlebar,
-  .toolbar {
+  .topbar {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    height: 46px;
-    padding-left: 0.85rem;
+    height: 44px;
+    padding-left: 1.1rem;
     user-select: none;
   }
-  .toolbar {
-    padding-right: 0.85rem;
+  .topbar {
+    padding: 0 1.25rem;
+    height: 48px;
     justify-content: space-between;
   }
   .brand {
@@ -97,69 +90,64 @@
     align-items: center;
     gap: 0.45rem;
   }
-  .logo {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
+  /* Renders the emblem in the active theme's accent so it stays crisp in both light and dark modes. */
+  .mark {
+    display: inline-block;
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    background: var(--accent);
+    -webkit-mask: var(--logo) center / contain no-repeat;
+    mask: var(--logo) center / contain no-repeat;
   }
   .app {
     font-weight: 700;
-    font-size: 0.96rem;
-    letter-spacing: -0.015em;
-  }
-  .sep {
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-  .subtitle {
-    color: var(--muted);
-    font-size: 0.88rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 0.94rem;
+    letter-spacing: -0.02em;
+    color: var(--fg);
   }
   .spacer {
     flex: 1;
     height: 100%;
   }
   :global(.ghost.nav) {
-    width: 36px;
+    width: 34px;
     padding: 0;
     justify-content: center;
+    color: var(--muted);
   }
   .controls {
     display: flex;
     align-self: stretch;
-    gap: 2px;
-    padding: 4px;
+    gap: 1px;
+    padding: 3px;
   }
   .controls button {
     display: grid;
     place-items: center;
     width: 44px;
     padding: 0;
-    border: none;
     border-radius: 8px;
     color: var(--fg);
-    background: transparent;
   }
   .controls button:hover {
-    background: color-mix(in srgb, var(--fg) 10%, transparent);
-    color: var(--fg);
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
   }
   .controls .close:hover {
     background: #d93848;
     color: #fff;
   }
-  :global(html.mobile) .toolbar {
-    height: 52px;
-    padding: 0 1rem;
+  :global(html.mobile) .topbar {
+    height: 42px;
+    padding: 0 1.25rem;
   }
-  :global(html.mobile) .logo {
-    width: 26px;
-    height: 26px;
+  :global(html.mobile) .mark {
+    width: 19px;
+    height: 19px;
   }
   :global(html.mobile) .app {
-    font-size: 1.05rem;
+    font-size: 0.88rem;
+    color: var(--muted);
+    font-weight: 650;
   }
 </style>

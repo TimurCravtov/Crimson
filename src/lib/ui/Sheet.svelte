@@ -60,10 +60,9 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="scrim" onclick={onClose} transition:fade={{ duration: time(180) }}></div>
 
-<div class="host" class:mobile={isMobile}>
+<div class={['host', isMobile && 'mobile']}>
   <div
-    class="panel"
-    class:pulled={pulled > 0}
+    class={['panel', pulled > 0 && 'pulled']}
     style:translate={isMobile && pulled > 0 ? `0 ${pulled}px` : undefined}
     role="dialog"
     aria-modal="true"
@@ -126,17 +125,13 @@
     overflow: hidden;
     background: var(--bg);
     color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: 22px;
+    border-radius: 24px;
     box-shadow: var(--shadow);
   }
   .host.mobile .panel {
     max-width: none;
     max-height: 88dvh;
-    border-radius: 26px 26px 0 0;
-    border-left: none;
-    border-right: none;
-    border-bottom: none;
+    border-radius: 28px 28px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     transition: translate 180ms ease-out;
   }
@@ -160,7 +155,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.9rem 1rem 0.65rem 1.25rem;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--divider);
   }
   .host.mobile header {
     padding-top: 0.35rem;

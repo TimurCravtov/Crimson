@@ -22,7 +22,7 @@
     statusMsg = msg
     setTimeout(() => {
       if (statusMsg === msg) statusMsg = null
-    }, 3200)
+    }, 3000)
   }
 
   function stepCycle(key: 'defaultCycleLength' | 'defaultPeriodLength' | 'lutealLength', delta: number, min: number, max: number) {
@@ -70,7 +70,7 @@
       if (!selected || Array.isArray(selected)) return
       const text = await invoke<string>('import_backup', { path: selected })
       const res = importJson(text)
-      flash(res.ok ? `Imported ${res.days} logged days` : res.error)
+      flash(res.ok ? `Imported ${res.days} days` : res.error)
     } catch (e) {
       flash(`Import failed: ${String(e)}`)
     }
@@ -81,176 +81,187 @@
     const file = input.files?.[0]
     if (!file) return
     const res = importJson(await file.text())
-    flash(res.ok ? `Imported ${res.days} logged days` : res.error)
+    flash(res.ok ? `Imported ${res.days} days` : res.error)
     input.value = ''
   }
 </script>
 
 <div class="settings">
+  <h1 class="page-title">Settings</h1>
+
   {#if statusMsg}
     <div class="toast" role="status">{statusMsg}</div>
   {/if}
 
-  <section class="card">
-    <h3>Cycle defaults</h3>
-    <p class="hint">Used before you have enough logged cycles for automatic averages.</p>
+  <section class="block">
+    <h2 class="section-label">Cycle defaults</h2>
+    <div class="group">
+      <div class="row">
+        <div class="row-copy">
+          <strong>Cycle length</strong>
+          <span class="sub">Start to next start</span>
+        </div>
+        <div class="stepper">
+          <button aria-label="Decrease cycle length" onclick={() => stepCycle('defaultCycleLength', -1, 18, 45)}>
+            <Icon name="minus" size={15} />
+          </button>
+          <span class="tabular">{cycleData.settings.defaultCycleLength}d</span>
+          <button aria-label="Increase cycle length" onclick={() => stepCycle('defaultCycleLength', 1, 18, 45)}>
+            <Icon name="plus" size={15} />
+          </button>
+        </div>
+      </div>
 
-    <div class="row">
-      <div>
-        <strong>Cycle length</strong>
-        <span class="sub">Days from start to next start</span>
+      <div class="row">
+        <div class="row-copy">
+          <strong>Period length</strong>
+          <span class="sub">Typical duration</span>
+        </div>
+        <div class="stepper">
+          <button aria-label="Decrease period length" onclick={() => stepCycle('defaultPeriodLength', -1, 2, 12)}>
+            <Icon name="minus" size={15} />
+          </button>
+          <span class="tabular">{cycleData.settings.defaultPeriodLength}d</span>
+          <button aria-label="Increase period length" onclick={() => stepCycle('defaultPeriodLength', 1, 2, 12)}>
+            <Icon name="plus" size={15} />
+          </button>
+        </div>
       </div>
-      <div class="stepper">
-        <button aria-label="Decrease cycle length" onclick={() => stepCycle('defaultCycleLength', -1, 18, 45)}>
-          <Icon name="minus" size={16} />
-        </button>
-        <span class="tabular">{cycleData.settings.defaultCycleLength}d</span>
-        <button aria-label="Increase cycle length" onclick={() => stepCycle('defaultCycleLength', 1, 18, 45)}>
-          <Icon name="plus" size={16} />
-        </button>
-      </div>
-    </div>
 
-    <div class="row">
-      <div>
-        <strong>Period length</strong>
-        <span class="sub">Typical bleeding duration</span>
+      <div class="row">
+        <div class="row-copy">
+          <strong>Luteal phase</strong>
+          <span class="sub">Ovulation to period</span>
+        </div>
+        <div class="stepper">
+          <button aria-label="Decrease luteal length" onclick={() => stepCycle('lutealLength', -1, 10, 18)}>
+            <Icon name="minus" size={15} />
+          </button>
+          <span class="tabular">{cycleData.settings.lutealLength}d</span>
+          <button aria-label="Increase luteal length" onclick={() => stepCycle('lutealLength', 1, 10, 18)}>
+            <Icon name="plus" size={15} />
+          </button>
+        </div>
       </div>
-      <div class="stepper">
-        <button aria-label="Decrease period length" onclick={() => stepCycle('defaultPeriodLength', -1, 2, 12)}>
-          <Icon name="minus" size={16} />
-        </button>
-        <span class="tabular">{cycleData.settings.defaultPeriodLength}d</span>
-        <button aria-label="Increase period length" onclick={() => stepCycle('defaultPeriodLength', 1, 2, 12)}>
-          <Icon name="plus" size={16} />
-        </button>
-      </div>
-    </div>
 
-    <div class="row">
-      <div>
-        <strong>Luteal phase</strong>
-        <span class="sub">Days between ovulation and period</span>
-      </div>
-      <div class="stepper">
-        <button aria-label="Decrease luteal length" onclick={() => stepCycle('lutealLength', -1, 10, 18)}>
-          <Icon name="minus" size={16} />
-        </button>
-        <span class="tabular">{cycleData.settings.lutealLength}d</span>
-        <button aria-label="Increase luteal length" onclick={() => stepCycle('lutealLength', 1, 10, 18)}>
-          <Icon name="plus" size={16} />
-        </button>
-      </div>
-    </div>
+      <label class="row toggle">
+        <div class="row-copy">
+          <strong>Fertile window & ovulation</strong>
+          <span class="sub">Show estimated dates</span>
+        </div>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={cycleData.settings.showFertileWindow}
+          onchange={(e) => updateCycleSettings({ showFertileWindow: (e.currentTarget as HTMLInputElement).checked })}
+        />
+      </label>
 
-    <label class="row toggle-row">
-      <div>
-        <strong>Show fertile window & ovulation</strong>
-        <span class="sub">Highlight estimated fertility dates</span>
-      </div>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={cycleData.settings.showFertileWindow}
-        onchange={(e) => updateCycleSettings({ showFertileWindow: (e.currentTarget as HTMLInputElement).checked })}
-      />
-    </label>
-
-    <div class="row">
-      <div>
-        <strong>Week starts on</strong>
-        <span class="sub">Calendar column order</span>
-      </div>
-      <div class="seg">
-        <button
-          class:active={cycleData.settings.weekStartsOn === 1}
-          onclick={() => updateCycleSettings({ weekStartsOn: 1 })}
-        >
-          Mon
-        </button>
-        <button
-          class:active={cycleData.settings.weekStartsOn === 0}
-          onclick={() => updateCycleSettings({ weekStartsOn: 0 })}
-        >
-          Sun
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <section class="card">
-    <h3>Appearance</h3>
-    <div class="themes">
-      {#each THEMES as th (th.id)}
-        <button
-          class="theme-card"
-          class:active={settings.theme === th.id}
-          onclick={() => (settings.theme = th.id)}
-        >
-          <span
-            class="swatch"
-            style:background={th.palette
-              ? th.palette.bg
-              : 'linear-gradient(135deg, #fbfaf7 50%, #121212 50%)'}
+      <div class="row">
+        <div class="row-copy">
+          <strong>Week starts on</strong>
+        </div>
+        <div class="seg">
+          <button
+            class={cycleData.settings.weekStartsOn === 1 ? 'active' : ''}
+            onclick={() => updateCycleSettings({ weekStartsOn: 1 })}
           >
-            <i style:background={th.palette ? th.palette.accent : '#860b1e'}></i>
-          </span>
-          <span>{th.label}</span>
-        </button>
-      {/each}
-    </div>
-
-    <label class="row toggle-row spaced">
-      <div>
-        <strong>Animations</strong>
-        <span class="sub">Smooth sheet transitions and chart motion</span>
+            Mon
+          </button>
+          <button
+            class={cycleData.settings.weekStartsOn === 0 ? 'active' : ''}
+            onclick={() => updateCycleSettings({ weekStartsOn: 0 })}
+          >
+            Sun
+          </button>
+        </div>
       </div>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={settings.animations}
-        onchange={(e) => (settings.animations = (e.currentTarget as HTMLInputElement).checked)}
-      />
-    </label>
+    </div>
   </section>
 
-  <section class="card">
-    <h3>Data & backup</h3>
-    <p class="hint">
-      <Icon name="shield" size={14} />
-      All logs are stored privately on this device. No account or cloud sync.
-    </p>
-    <div class="data-actions">
-      <button onclick={handleExport}>
-        <Icon name="download" size={16} />
-        Export JSON
+  <section class="block">
+    <h2 class="section-label">Appearance</h2>
+    <div class="group">
+      <div class="row theme-row">
+        <div class="theme-grid">
+          {#each THEMES as th (th.id)}
+            <button
+              class={['theme-item', settings.theme === th.id && 'active']}
+              onclick={() => (settings.theme = th.id)}
+            >
+              <span
+                class="swatch"
+                style:background={th.palette
+                  ? th.palette.bg
+                  : 'linear-gradient(135deg, #fbfaf7 50%, #0f0f10 50%)'}
+              >
+                <i style:background={th.palette ? th.palette.accent : '#860b1e'}></i>
+              </span>
+              <span class="th-label">{th.label}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
+
+      <label class="row toggle">
+        <div class="row-copy">
+          <strong>Animations</strong>
+          <span class="sub">Transitions and motion</span>
+        </div>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={settings.animations}
+          onchange={(e) => (settings.animations = (e.currentTarget as HTMLInputElement).checked)}
+        />
+      </label>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="section-label">Data & privacy</h2>
+    <div class="group">
+      <button class="row action-row" onclick={handleExport}>
+        <span class="row-icon"><Icon name="download" size={18} /></span>
+        <span class="row-copy"><strong>Export backup</strong></span>
+        <span class="end"><Icon name="chevronRight" size={16} /></span>
       </button>
-      <button onclick={handleImport}>
-        <Icon name="upload" size={16} />
-        Import JSON
+
+      <button class="row action-row" onclick={handleImport}>
+        <span class="row-icon"><Icon name="upload" size={18} /></span>
+        <span class="row-copy"><strong>Import backup</strong></span>
+        <span class="end"><Icon name="chevronRight" size={16} /></span>
       </button>
-      <button onclick={() => { loadSampleData(); flash('Sample data loaded') }}>
-        Load sample data
+
+      <button class="row action-row" onclick={() => { loadSampleData(); flash('Sample data loaded') }}>
+        <span class="row-icon"><Icon name="sparkle" size={18} /></span>
+        <span class="row-copy"><strong>Load sample data</strong></span>
+        <span class="end"><Icon name="chevronRight" size={16} /></span>
       </button>
-      <button class="danger" onclick={() => (confirmClear = true)}>
-        <Icon name="trash" size={16} />
-        Clear all data
+
+      <button class="row action-row danger" onclick={() => (confirmClear = true)}>
+        <span class="row-icon"><Icon name="trash" size={18} /></span>
+        <span class="row-copy"><strong>Clear all data</strong></span>
       </button>
     </div>
+    <p class="privacy-note">
+      <Icon name="shield" size={14} />
+      Stored locally on this device. No account or cloud sync.
+    </p>
     <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={onFilePicked} />
   </section>
 
   <footer class="about">
     <span>Crimson v{__APP_VERSION__}</span>
     <span>·</span>
-    <span>{Object.keys(cycleData.logs).length} days logged</span>
+    <span>{Object.keys(cycleData.logs).length} logged days</span>
   </footer>
 </div>
 
 {#if confirmClear}
   <ConfirmDialog
     title="Clear all data?"
-    message="This permanently removes all logged period days, symptoms, moods, and notes from this device. Export a backup first if you want to keep them."
+    message="This permanently removes all logged period days, symptoms, moods, and notes from this device."
     confirmLabel="Clear all"
     danger={true}
     onConfirm={() => {
@@ -266,84 +277,74 @@
   .settings {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 1.4rem;
   }
   .toast {
-    padding: 0.65rem 0.95rem;
-    border-radius: 12px;
+    padding: 0.65rem 1rem;
+    border-radius: 14px;
     background: var(--accent);
     color: var(--accent-fg);
     font-size: 0.88rem;
     font-weight: 600;
     text-align: center;
   }
-  .card {
-    padding: 1.1rem 1.15rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-  }
-  h3 {
-    margin: 0 0 0.25rem;
-    font-size: 0.98rem;
-    font-weight: 700;
-  }
-  .hint {
+  .block {
     display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin: 0 0 0.85rem;
-    font-size: 0.82rem;
-    color: var(--muted);
+    flex-direction: column;
   }
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 0.72rem 0;
-    border-top: 1px solid var(--border);
+    gap: 0.9rem;
+    padding: 0.88rem 1rem;
+    min-height: 54px;
   }
-  .row.spaced {
-    margin-top: 0.85rem;
+  .row-copy {
+    flex: 1;
+    min-width: 0;
   }
-  .row:first-of-type {
-    border-top: none;
-  }
-  .row strong {
+  .row-copy strong {
     display: block;
-    font-size: 0.9rem;
-    font-weight: 600;
+    font-size: 0.94rem;
+    font-weight: 550;
   }
   .sub {
     display: block;
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     color: var(--muted);
   }
-  .toggle-row {
+  .toggle {
     cursor: pointer;
   }
 
+  /* Compact native pill stepper */
   .stepper {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    background: var(--bg);
     flex-shrink: 0;
   }
   .stepper button {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border-radius: 50%;
-    background: var(--bg);
+    color: var(--fg);
+  }
+  .stepper button:hover {
+    background: var(--surface-strong);
   }
   .stepper span {
     min-width: 34px;
     text-align: center;
-    font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
+    font-weight: 650;
   }
 
   .seg {
@@ -351,77 +352,99 @@
     padding: 3px;
     border-radius: 999px;
     background: var(--bg);
-    border: 1px solid var(--border);
   }
   .seg button {
-    border: none;
     border-radius: 999px;
-    padding: 0.32rem 0.75rem;
+    padding: 0.34rem 0.85rem;
     font-size: 0.82rem;
     font-weight: 600;
+    color: var(--muted);
   }
   .seg button.active {
     background: var(--accent);
     color: var(--accent-fg);
   }
 
-  .themes {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-    gap: 0.5rem;
-    margin-top: 0.75rem;
+  .theme-row {
+    padding: 0.95rem 0.85rem;
   }
-  .theme-card {
+  .theme-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem 0.4rem;
+  }
+  .theme-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.65rem 0.45rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border-radius: 14px;
-    background: var(--bg);
-    border: 1.5px solid var(--border);
-  }
-  .theme-card.active {
-    border-color: var(--accent);
-    color: var(--accent);
+    gap: 0.38rem;
+    padding: 0.35rem 0.2rem;
+    border-radius: 12px;
   }
   .swatch {
-    position: relative;
-    width: 100%;
-    height: 30px;
-    border-radius: 9px;
-    border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     display: grid;
     place-items: center;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 16%, transparent);
+    transition: box-shadow 160ms ease, transform 160ms ease;
+  }
+  .theme-item.active .swatch {
+    box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--accent);
   }
   .swatch i {
-    width: 12px;
-    height: 12px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
   }
-
-  .data-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .data-actions button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.86rem;
+  .th-label {
+    font-size: 0.76rem;
     font-weight: 550;
-    background: var(--bg);
+    color: var(--muted);
+  }
+  .theme-item.active .th-label {
+    color: var(--fg);
+    font-weight: 650;
+  }
+
+  .action-row {
+    width: 100%;
+    border-radius: 0;
+    text-align: left;
+    padding: 0.85rem 1rem;
+  }
+  .action-row:hover {
+    background: var(--surface-strong);
+  }
+  .row-icon {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+  .action-row.danger .row-icon {
+    color: #cf3644;
+  }
+  .end {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+  .privacy-note {
+    display: flex;
+    align-items: center;
+    gap: 0.38rem;
+    margin: 0.6rem 0.35rem 0;
+    font-size: 0.78rem;
+    color: var(--muted);
   }
 
   .about {
     display: flex;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     font-size: 0.78rem;
     color: var(--muted);
-    padding: 0.5rem 0 0.75rem;
+    padding: 0.25rem 0 0.75rem;
   }
 </style>

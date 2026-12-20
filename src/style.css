@@ -2,38 +2,41 @@
   /* Accent sampled directly from Crimson's emblem (Untitled.png: #860b1e). */
   color-scheme: light dark;
   --bg: #fbfaf7;
-  --surface: #f4f1ec;
-  --surface-strong: #eae5dd;
-  --fg: #1d1d1b;
-  --muted: #77756e;
+  --surface: #f2efe9;
+  --surface-strong: #e7e2da;
+  --fg: #1a1918;
+  --muted: #78746d;
+  --divider: color-mix(in srgb, var(--fg) 8%, transparent);
+  --border: color-mix(in srgb, var(--fg) 10%, transparent);
   --accent: #860b1e;
-  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
   --accent-fg: #fbfaf7;
-  --fertile: #2f7d6d;
-  --fertile-soft: color-mix(in srgb, var(--fertile) 14%, transparent);
+  --fertile: #2e7d6b;
+  --fertile-soft: color-mix(in srgb, var(--fertile) 13%, transparent);
   --ovulation: #b7791f;
-  --ovulation-soft: color-mix(in srgb, var(--ovulation) 16%, transparent);
-  --border: color-mix(in srgb, var(--muted) 24%, transparent);
-  --shadow: 0 12px 32px rgb(20 12 14 / 0.12);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ovulation-soft: color-mix(in srgb, var(--ovulation) 15%, transparent);
+  --shadow: 0 18px 48px rgb(20 12 14 / 0.14);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]),
   :root[data-theme='system'] {
-    --bg: #121212;
-    --surface: #1b1a1b;
-    --surface-strong: #262426;
-    --fg: #e8e5df;
-    --muted: #928e88;
-    --accent: #df4b5f;
-    --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
-    --accent-fg: #121212;
-    --fertile: #5ec2ab;
-    --fertile-soft: color-mix(in srgb, var(--fertile) 18%, transparent);
-    --ovulation: #e8b355;
-    --ovulation-soft: color-mix(in srgb, var(--ovulation) 18%, transparent);
-    --shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+    --bg: #0f0f10;
+    --surface: #18181a;
+    --surface-strong: #232326;
+    --fg: #edeae4;
+    --muted: #8c8882;
+    --divider: color-mix(in srgb, var(--fg) 9%, transparent);
+    --border: color-mix(in srgb, var(--fg) 11%, transparent);
+    --accent: #e04f64;
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --accent-fg: #0f0f10;
+    --fertile: #5dc4ad;
+    --fertile-soft: color-mix(in srgb, var(--fertile) 16%, transparent);
+    --ovulation: #e6b458;
+    --ovulation-soft: color-mix(in srgb, var(--ovulation) 16%, transparent);
+    --shadow: 0 20px 56px rgb(0 0 0 / 0.55);
   }
 }
 
@@ -74,17 +77,18 @@ body {
   font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 button {
   font: inherit;
   color: inherit;
   background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0.45rem 0.9rem;
+  border: none;
+  border-radius: 12px;
+  padding: 0.5rem 0.9rem;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 90ms ease;
 }
 
 button,
@@ -97,33 +101,35 @@ label:has(input[type='checkbox']) {
   user-select: none;
 }
 
-button:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 button:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 button.primary {
   background: var(--accent);
-  border-color: transparent;
   color: var(--accent-fg);
   font-weight: 600;
 }
 
 button.primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  color: var(--accent-fg);
-  border-color: transparent;
+  filter: brightness(1.07);
+}
+
+button.tonal {
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 550;
+}
+
+button.tonal:hover:not(:disabled) {
+  background: var(--surface-strong);
 }
 
 button.ghost {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  height: 34px;
+  height: 36px;
   padding: 0 0.7rem;
   font-size: 0.88rem;
   border: none;
@@ -136,24 +142,21 @@ button.ghost:disabled {
 }
 
 button.ghost:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
 }
 
 button.danger {
-  color: #c93440;
-  border-color: color-mix(in srgb, #c93440 40%, transparent);
+  color: #cf3644;
 }
 
 button.danger:hover:not(:disabled) {
-  background: color-mix(in srgb, #c93440 12%, transparent);
-  color: #c93440;
-  border-color: #c93440;
+  background: color-mix(in srgb, #cf3644 10%, transparent);
 }
 
+/* Native-proportioned toggle switch */
 input[type='checkbox'][role='switch'] {
-  --w: 2.6rem;
-  --h: 1.45rem;
+  --w: 44px;
+  --h: 26px;
   --pad: 3px;
   appearance: none;
   -webkit-appearance: none;
@@ -164,7 +167,7 @@ input[type='checkbox'][role='switch'] {
   margin: 0;
   border: none;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fg) 22%, transparent);
+  background: color-mix(in srgb, var(--fg) 18%, transparent);
   cursor: pointer;
   transition: background-color 180ms ease;
 }
@@ -178,8 +181,8 @@ input[type='checkbox'][role='switch']::before {
   height: calc(var(--h) - 2 * var(--pad));
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
-  transition: transform 180ms ease;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 input[type='checkbox'][role='switch']:checked {
@@ -190,39 +193,68 @@ input[type='checkbox'][role='switch']:checked::before {
   transform: translateX(calc(var(--w) - var(--h)));
 }
 
-/* Custom subtle scrollbars */
+/* Subtle desktop scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--muted) 30%, transparent);
+  background: color-mix(in srgb, var(--muted) 26%, transparent);
   border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--muted) 50%, transparent);
-}
-
-/* Mobile ergonomics (matching Readahead) */
-html.mobile input[type='checkbox'][role='switch'] {
-  --w: 3.1rem;
-  --h: 1.75rem;
-}
-
-html.mobile button.ghost {
-  height: 44px;
-  padding: 0 0.9rem;
-  font-size: 0.96rem;
-}
-
-html.mobile button.ghost.nav {
-  width: 44px;
-  padding: 0;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.page-title {
+  margin: 0 0 1rem;
+  font-size: 1.75rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+html:not(.mobile) .page-title {
+  font-size: 1.55rem;
+  margin-bottom: 1.2rem;
+}
+
+.section-label {
+  margin: 0 0 0.5rem 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* Native borderless grouped list container */
+.group {
+  background: var(--surface);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.group > .row + .row,
+.group > .row + label.row,
+.group > label.row + .row,
+.group > label.row + label.row {
+  position: relative;
+}
+
+.group > .row + .row::before,
+.group > .row + label.row::before,
+.group > label.row + .row::before,
+.group > label.row + label.row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  right: 1rem;
+  height: 1px;
+  background: var(--divider);
 }

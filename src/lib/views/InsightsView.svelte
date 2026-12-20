@@ -1,30 +1,35 @@
 <script lang="ts">
   import { formatShortDate } from '../cycle/dates'
   import { loadSampleData, useStats } from '../cycle/store.svelte'
+  import Icon from '../ui/Icon.svelte'
 
   let { onOpenDay, onOpenCalendar }: { onOpenDay: (date: string) => void; onOpenCalendar: () => void } = $props()
 
   const stats = $derived(useStats())
 
-  // Recent completed cycles in chronological order for the bar chart
   const chartCycles = $derived(
     stats.periods
       .filter((p) => p.cycleLength !== null && p.cycleLength >= 15 && p.cycleLength <= 60)
       .slice(0, 8)
-      .reverse(),
+      .reverse()
+      .map((c) => ({
+        start: c.start,
+        val: c.cycleLength ?? 0,
+      })),
   )
 
-  const maxCycle = $derived(Math.max(stats.avgCycleLength + 4, ...chartCycles.map((c) => c.cycleLength ?? 28), 32))
-  const minBar = 10
+  const maxCycle = $derived(Math.max(stats.avgCycleLength + 4, ...chartCycles.map((c) => c.val), 32))
   const maxSymptomCount = $derived(Math.max(1, ...stats.symptomCounts.map((s) => s.count)))
 </script>
 
 <div class="insights">
-  <div class="stat-grid">
+  <h1 class="page-title">Insights</h1>
+
+  <section class="group stats-strip">
     <div class="stat">
       <span class="label">Avg cycle</span>
       <strong class="value tabular">{stats.avgCycleLength}<small>d</small></strong>
-      <span class="meta">{stats.isCalculated ? 'From history' : 'Default'}</span>
+      <span class="meta">{stats.isCalculated ? 'Calculated' : 'Default'}</span>
     </div>
     <div class="stat">
       <span class="label">Avg period</span>
@@ -32,59 +37,56 @@
       <span class="meta">{stats.hasHistory ? `${stats.periods.length} logged` : 'Default'}</span>
     </div>
     <div class="stat">
-      <span class="label">Variation</span>
+      <span class="label">Range</span>
       <strong class="value tabular">{stats.cycleVariation !== null ? `±${stats.cycleVariation}` : '—'}<small>{stats.cycleVariation !== null ? 'd' : ''}</small></strong>
       <span class="meta">
         {stats.shortestCycle !== null && stats.longestCycle !== null
-          ? `${stats.shortestCycle}–${stats.longestCycle} days`
-          : 'Need 2+ cycles'}
+          ? `${stats.shortestCycle}–${stats.longestCycle}d`
+          : '2+ cycles'}
       </span>
     </div>
-  </div>
+  </section>
 
   {#if !stats.hasHistory}
-    <section class="card empty">
-      <h3>No history yet</h3>
-      <p>Log a couple of cycles to unlock length trends, variation tracking, and symptom patterns.</p>
+    <section class="empty">
+      <h3>No cycles logged yet</h3>
+      <p>Log a couple of periods to see length trends, variation, and symptom patterns.</p>
       <div class="empty-actions">
-        <button class="primary" onclick={onOpenCalendar}>Open calendar</button>
-        <button onclick={loadSampleData}>Load sample data</button>
+        <button class="primary pill" onclick={onOpenCalendar}>Open calendar</button>
+        <button class="tonal pill" onclick={loadSampleData}>Load sample data</button>
       </div>
     </section>
   {:else}
     {#if chartCycles.length > 0}
-      <section class="card">
-        <div class="card-head">
-          <h3>Cycle lengths</h3>
-          <span class="card-meta tabular">Avg {stats.avgCycleLength} days</span>
+      <section class="block">
+        <div class="block-head">
+          <h2 class="section-label">Cycle lengths</h2>
+          <span class="meta-right tabular">Avg {stats.avgCycleLength}d</span>
         </div>
-        <div class="bars-wrap">
-          <div
-            class="avg-line"
-            style:bottom="{Math.min(95, (stats.avgCycleLength / maxCycle) * 100)}%"
-          ></div>
-          {#each chartCycles as c (c.start)}
-            {@const val = c.cycleLength ?? 0}
-            {@const pct = Math.max(minBar, Math.round((val / maxCycle) * 100))}
-            <div class="bar-col">
-              <span class="bar-val tabular">{val}</span>
-              <div class="bar-track">
-                <div class="bar" style:height="{pct}%"></div>
+        <div class="group chart-card">
+          <div class="bars-wrap">
+            <div
+              class="avg-line"
+              style:bottom="{Math.min(92, (stats.avgCycleLength / maxCycle) * 100)}%"
+            ></div>
+            {#each chartCycles as c (c.start)}
+              <div class="bar-col">
+                <span class="bar-val tabular">{c.val}</span>
+                <div class="bar-track">
+                  <div class="bar" style:height="{Math.max(12, Math.round((c.val / maxCycle) * 100))}%"></div>
+                </div>
+                <span class="bar-label">{formatShortDate(c.start)}</span>
               </div>
-              <span class="bar-label">{formatShortDate(c.start)}</span>
-            </div>
-          {/each}
+            {/each}
+          </div>
         </div>
       </section>
     {/if}
 
     {#if stats.symptomCounts.length > 0}
-      <section class="card">
-        <div class="card-head">
-          <h3>Most common symptoms</h3>
-          <span class="card-meta">All logged days</span>
-        </div>
-        <div class="symptom-list">
+      <section class="block">
+        <h2 class="section-label">Top symptoms</h2>
+        <div class="group sym-card">
           {#each stats.symptomCounts.slice(0, 6) as sym (sym.id)}
             <div class="sym-row">
               <span class="sym-name">{sym.label}</span>
@@ -98,25 +100,23 @@
       </section>
     {/if}
 
-    <section class="card">
-      <div class="card-head">
-        <h3>Period history</h3>
-        <span class="card-meta">{stats.periods.length} {stats.periods.length === 1 ? 'period' : 'periods'}</span>
-      </div>
-      <div class="history-list">
+    <section class="block">
+      <h2 class="section-label">History</h2>
+      <div class="group">
         {#each stats.periods as p (p.start)}
-          <button class="hist-row" onclick={() => onOpenDay(p.start)}>
+          <button class="row hist-row" onclick={() => onOpenDay(p.start)}>
             <div class="hist-main">
               <strong>{formatShortDate(p.start)} – {formatShortDate(p.end)}</strong>
-              <span class="hist-sub tabular">
-                {p.length} {p.length === 1 ? 'day' : 'days'} period
-              </span>
+              <span class="sub tabular">{p.length} {p.length === 1 ? 'day' : 'days'}</span>
             </div>
-            {#if p.cycleLength !== null}
-              <span class="cycle-badge tabular">{p.cycleLength}d cycle</span>
-            {:else}
-              <span class="cycle-badge muted">First</span>
-            {/if}
+            <div class="hist-end">
+              {#if p.cycleLength !== null}
+                <span class="badge tabular">{p.cycleLength}d cycle</span>
+              {:else}
+                <span class="badge muted">First</span>
+              {/if}
+              <Icon name="chevronRight" size={16} />
+            </div>
           </button>
         {/each}
       </div>
@@ -128,61 +128,66 @@
   .insights {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 1.45rem;
   }
-  .stat-grid {
+  .stats-strip {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.65rem;
+    padding: 1rem 0;
   }
   .stat {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.95rem 1rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 18px;
+    align-items: center;
+    text-align: center;
+    gap: 0.1rem;
+    padding: 0 0.5rem;
+  }
+  .stat + .stat::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12%;
+    bottom: 12%;
+    width: 1px;
+    background: var(--divider);
   }
   .label {
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.7rem;
+    font-weight: 650;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--muted);
   }
   .value {
-    font-size: 1.5rem;
-    font-weight: 750;
-    letter-spacing: -0.02em;
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
   }
   .value small {
-    font-size: 0.85rem;
+    font-size: 0.86rem;
     color: var(--muted);
-    margin-left: 2px;
+    margin-left: 1px;
     font-weight: 600;
   }
   .meta {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: var(--muted);
   }
 
-  .card {
-    padding: 1.1rem 1.15rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-  }
-  .card.empty {
+  .empty {
     text-align: center;
-    padding: 2rem 1.25rem;
+    padding: 2.25rem 1rem;
   }
-  .card.empty h3 {
-    margin: 0 0 0.4rem;
+  .empty h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
   }
-  .card.empty p {
-    margin: 0 auto 1.1rem;
-    max-width: 340px;
+  .empty p {
+    margin: 0 auto 1.25rem;
+    max-width: 310px;
     font-size: 0.9rem;
     color: var(--muted);
   }
@@ -192,35 +197,43 @@
     gap: 0.55rem;
     flex-wrap: wrap;
   }
-  .card-head {
+  .pill {
+    border-radius: 999px;
+    padding: 0.6rem 1.25rem;
+    font-size: 0.9rem;
+  }
+
+  .block {
+    display: flex;
+    flex-direction: column;
+  }
+  .block-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 0.9rem;
   }
-  .card-head h3 {
-    margin: 0;
-    font-size: 0.96rem;
-    font-weight: 650;
-  }
-  .card-meta {
-    font-size: 0.78rem;
+  .meta-right {
+    font-size: 0.76rem;
     color: var(--muted);
+    margin-right: 0.25rem;
   }
 
+  .chart-card {
+    padding: 1.1rem 1rem 0.95rem;
+  }
   .bars-wrap {
     position: relative;
     display: flex;
     align-items: flex-end;
-    gap: 0.5rem;
-    height: 155px;
+    gap: 0.45rem;
+    height: 150px;
     padding-top: 1.35rem;
   }
   .avg-line {
     position: absolute;
     left: 0;
     right: 0;
-    border-top: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+    border-top: 1px dashed color-mix(in srgb, var(--accent) 48%, transparent);
     pointer-events: none;
   }
   .bar-col {
@@ -230,12 +243,11 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.28rem;
   }
   .bar-val {
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--fg);
+    font-size: 0.72rem;
+    font-weight: 650;
   }
   .bar-track {
     flex: 1;
@@ -245,14 +257,13 @@
     justify-content: center;
   }
   .bar {
-    width: min(32px, 78%);
+    width: min(26px, 72%);
     background: var(--accent);
-    border-radius: 8px 8px 3px 3px;
+    border-radius: 6px 6px 3px 3px;
     opacity: 0.88;
-    transition: height 280ms ease;
   }
   .bar-label {
-    font-size: 0.68rem;
+    font-size: 0.67rem;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -260,25 +271,21 @@
     max-width: 100%;
   }
 
-  .symptom-list {
+  .sym-card {
+    padding: 1rem 1.05rem;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.68rem;
   }
   .sym-row {
     display: grid;
-    grid-template-columns: 112px 1fr 28px;
+    grid-template-columns: 112px 1fr 24px;
     align-items: center;
     gap: 0.65rem;
     font-size: 0.86rem;
   }
-  .sym-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .sym-track {
-    height: 8px;
+    height: 6px;
     border-radius: 999px;
     background: var(--surface-strong);
     overflow: hidden;
@@ -292,60 +299,48 @@
     text-align: right;
     font-weight: 650;
     color: var(--muted);
+    font-size: 0.82rem;
   }
 
-  .history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
   .hist-row {
+    width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    width: 100%;
-    padding: 0.72rem 0.85rem;
+    padding: 0.88rem 1rem;
+    border-radius: 0;
     text-align: left;
-    background: var(--bg);
-    border-color: transparent;
-    border-radius: 14px;
   }
-  .hist-main {
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
+  .hist-row:hover {
+    background: var(--surface-strong);
   }
   .hist-main strong {
-    font-size: 0.9rem;
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 600;
   }
-  .hist-sub {
+  .sub {
     font-size: 0.78rem;
     color: var(--muted);
   }
-  .cycle-badge {
+  .hist-end {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--muted);
+  }
+  .badge {
     font-size: 0.76rem;
-    font-weight: 700;
-    padding: 0.25rem 0.6rem;
+    font-weight: 650;
+    padding: 0.22rem 0.56rem;
     border-radius: 999px;
     background: var(--accent-soft);
     color: var(--accent);
     white-space: nowrap;
   }
-  .cycle-badge.muted {
+  .badge.muted {
     background: var(--surface-strong);
     color: var(--muted);
-  }
-
-  @media (max-width: 440px) {
-    .stat-grid {
-      gap: 0.45rem;
-    }
-    .stat {
-      padding: 0.8rem 0.65rem;
-    }
-    .value {
-      font-size: 1.3rem;
-    }
   }
 </style>
