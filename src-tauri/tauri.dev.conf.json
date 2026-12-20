@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Crimson Dev",
+  "identifier": "dev.crimson.app.dev",
+  "app": {
+    "windows": [
+      {
+        "title": "Crimson Dev",
+        "width": 960,
+        "height": 740,
+        "minWidth": 420,
+        "minHeight": 500,
+        "decorations": false,
+        "shadow": true,
+        "zoomHotkeysEnabled": true
+      }
+    ]
+  },
+  "bundle": {
+    "icon": [
+      "icons/dev/32x32.png",
+      "icons/dev/128x128.png",
+      "icons/dev/128x128@2x.png",
+      "icons/dev/icon.png",
+      "icons/dev/icon.ico"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "app": {
+    "windows": [
+      {
+        "title": "Crimson",
+        "width": 960,
+        "height": 740,
+        "minWidth": 420,
+        "minHeight": 500,
+        "decorations": false,
+        "shadow": true,
+        "zoomHotkeysEnabled": true
+      }
+    ]
+  }
+}
