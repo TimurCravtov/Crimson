@@ -1,0 +1,31 @@
+{
+  "name": "crimson",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Crimson — a lightweight, private, cross-platform period tracker",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "dev:web": "vite --mode web",
+    "build:web": "vite build --mode web",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "tauri": "tauri",
+    "app": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "icon": "python scripts/generate_icons.py src/assets/icon-source.png"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tauri-apps/cli": "^2.13.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.7.0"
+  }
+}
