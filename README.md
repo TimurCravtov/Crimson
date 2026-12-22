@@ -22,6 +22,7 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Scripts](#scripts)
+- [Self-hosting](#self-hosting)
 - [Privacy](#privacy)
 - [Built with](#built-with)
 
@@ -30,6 +31,8 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 - **Today** — A flower dial with one petal per cycle day (tap a petal to look at that day), a countdown to your next period, quick period logging, mood faces, flow, and upcoming dates.
 - **Calendar** — Logged period days shaded by flow, predicted days, fertile window, and estimated ovulation. Tap a date to see it, then log or edit.
 - **Insights** — Average cycle and period lengths, your recent cycles side by side, and which cycle days each symptom shows up on.
+- **Calendar export** — Period, fertile window, and ovulation as `M`, `F` and `O :: Crimson`: a one-time `.ics` file, or links that stay up to date with your own server.
+- **Partner** — A private page for a partner, opened from a QR code. You choose what it shows.
 - **Themes** — System, Ash, Graphite, and Black: neutral grays with a crimson accent.
 - **Backup** — Export and import JSON backups (off while mock mode is on).
 
@@ -70,12 +73,24 @@ The app currently runs on made-up data in memory: `MOCK` in `src/lib/cycle/mock.
 - `npm run app` — Run Tauri desktop app in dev mode
 - `npm run icon` — Regenerate app, web, dev, and Android icons from `src/assets/icon-source.png`
 
+## Self-hosting
+
+Calendar links and partner sharing need a small Go server that you run yourself. It also serves the web app. With Docker:
+
+```bash
+cd server && cp .env.example .env   # then set CRIMSON_PASSWORD and CRIMSON_DOMAIN
+docker compose --profile https up -d --build
+```
+
+Details are in [server/README.md](server/README.md).
+
 ## Privacy
 
-All logs and settings stay locally on your device (`localStorage` in the browser and `crimson-data.json` in Tauri's app data directory). There are no accounts, trackers, or cloud uploads.
+All logs and settings stay locally on your device (`localStorage` in the browser and `crimson-data.json` in Tauri's app data directory). There are no accounts or trackers, and nothing is uploaded unless you connect your own server. Then only the dates and details you switch on are sent to it, never your notes or flow.
 
 ## Built with
 
 - [Svelte 5](https://svelte.dev/) & [Vite](https://vite.dev/)
 - [Tauri 2](https://v2.tauri.app/) & [Rust](https://www.rust-lang.org/)
 - TypeScript
+- Go (the optional server)
