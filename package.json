@@ -1,7 +1,7 @@
 {
   "name": "crimson",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Crimson — a lightweight, private, cross-platform period tracker",
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
     "app": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "android-key": "node scripts/android-key.mjs",
     "icon": "python scripts/generate_icons.py src/assets/icon-source.png"
   },
   "devDependencies": {
