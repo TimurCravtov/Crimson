@@ -1,0 +1,37 @@
+name: crimson
+
+services:
+  crimson:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: crimson-server
+    restart: unless-stopped
+    environment:
+      CRIMSON_PASSWORD: ${CRIMSON_PASSWORD:?Set CRIMSON_PASSWORD in server/.env}
+    volumes:
+      - data:/data
+    ports:
+      # Only this machine can reach it directly; a reverse proxy brings https.
+      - "127.0.0.1:${CRIMSON_PORT:-8080}:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Automatic https for a server with nothing on ports 80 and 443:
+  # docker compose --profile https up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${CRIMSON_DOMAIN:-localhost} --to crimson:8080
+    depends_on: [crimson]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy:/data
+
+volumes:
+  data:
+  caddy:

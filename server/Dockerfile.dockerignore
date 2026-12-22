@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!svelte.config.js
+!vite.config.ts
+!public
+!src
+!server/go.mod
+!server/*.go
