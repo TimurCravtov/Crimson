@@ -26,11 +26,11 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 
 ## Features
 
-- **Today** — Cycle dial showing your current cycle day, phase, countdown to next period, quick start/end period toggle, flow intensity, symptoms, and mood logging.
-- **Calendar** — Monthly calendar showing logged period days (shaded by flow), predicted period days, fertile window, estimated ovulation, and days with symptoms or notes. Tap any date to log or edit.
-- **Insights** — Average cycle and period lengths, cycle regularity range, cycle length chart, top symptoms, and period history.
+- **Today** — A flower dial with one petal per cycle day (tap a petal to look at that day), a countdown to your next period, quick period logging, mood faces, flow, and upcoming dates.
+- **Calendar** — Logged period days shaded by flow, predicted days, fertile window, and estimated ovulation. Tap a date to see it, then log or edit.
+- **Insights** — Average cycle and period lengths, your recent cycles side by side, and which cycle days each symptom shows up on.
 - **Themes** — System, Ash, Graphite, and Black: neutral grays with a crimson accent.
-- **Backup** — Export and import JSON backups anytime.
+- **Backup** — Export and import JSON backups (off while mock mode is on).
 
 ## Quick start
 
