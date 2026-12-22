@@ -38,3 +38,7 @@ src-tauri/gen/schemas
 
 # Local run of the server
 /server/data
+
+# Signing keys
+*.jks
+*.keystore

@@ -1,0 +1,141 @@
+# Builds Crimson for Windows and Android and publishes them on GitHub Releases. See docs/releasing.md.
+#
+# - A `v1.2.3` tag builds and publishes both.
+# - A `release/**` branch only builds them, to find problems before tagging.
+# - "Run workflow" with a tag adds the Android app to a release that is already out.
+#
+# Every published file gets a signed build attestation (Sigstore). The APK is also signed with the Android key.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+    branches: ['release/**']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to add the Android app to, such as v1.0.0
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+
+jobs:
+  windows:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - name: Check the tag matches the version
+        if: env.TAG != ''
+        shell: bash
+        run: test "$TAG" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci
+      - run: npm run check
+      - run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install the Android NDK
+        run: |
+          SDKMANAGER=$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -n 1)
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "ndk;27.3.13750724" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - name: Write the signing config
+        if: env.KEYSTORE_B64 != ''
+        env:
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/crimson.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/crimson.jks"
+            echo "storePassword=$PASSWORD"
+            echo "keyAlias=crimson"
+            echo "keyPassword=$PASSWORD"
+          } > src-tauri/gen/android/keystore.properties
+      - run: npx tauri android build --apk --target aarch64
+      - name: Check the signature
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          rm -f "$RUNNER_TEMP/crimson.jks" src-tauri/gen/android/keystore.properties
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -n 1)
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "$APK"
+          cp "$APK" "Crimson_$(node -p "require('./package.json').version")_android-arm64.apk"
+      - name: Say that the APK is not signed
+        if: env.KEYSTORE_B64 == ''
+        run: echo "::warning::There is no Android signing key yet, so the APK is not published. See docs/releasing.md."
+      - uses: actions/upload-artifact@v4
+        if: env.KEYSTORE_B64 != ''
+        with:
+          name: android
+          path: Crimson_*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, android]
+    # The Windows job is skipped when only the Android app is added.
+    if: ${{ !cancelled() && !failure() && (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: test -n "$(ls files)"
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: files/*
+      - name: Publish
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            awk -v v="## ${TAG#v}" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+            grep -q '[a-z]' notes.md
+            gh release create "$TAG" --verify-tag --title "Crimson ${TAG#v}" --notes-file notes.md
+          fi
+          gh release upload "$TAG" files/*
