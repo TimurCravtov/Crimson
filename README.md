@@ -33,7 +33,7 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 - **Calendar** — Logged period days shaded by flow, predicted days, fertile window, and estimated ovulation. Tap a date to see it, then log or edit.
 - **Insights** — Average cycle and period lengths, your recent cycles side by side, and which cycle days each symptom shows up on.
 - **Calendar export** — Period, fertile window, and ovulation as `M`, `F` and `O :: Crimson`: a one-time `.ics` file, or links that stay up to date with your own server.
-- **Partner** — A private page for a partner, opened from a QR code. You choose what it shows.
+- **Partner** — A tab for inviting a partner to a private page, opened from a QR code. You choose what it shows and see it as they do.
 - **Themes** — System, Ash, Graphite, and Black: neutral grays with a crimson accent.
 - **Backup** — Export and import JSON backups (off while mock mode is on).
 
