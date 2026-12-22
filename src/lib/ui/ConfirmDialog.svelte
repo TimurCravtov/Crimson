@@ -45,8 +45,7 @@
     display: grid;
     place-items: center;
     padding: 1rem;
-    background: rgb(0 0 0 / 0.45);
-    backdrop-filter: blur(2px);
+    background: rgb(0 0 0 / 0.6);
   }
   .card {
     width: 100%;
@@ -74,7 +73,7 @@
     margin-top: 1.2rem;
   }
   .confirm-danger {
-    background: #c93440;
+    background: var(--accent);
     border-color: transparent;
     color: #fff;
     font-weight: 600;

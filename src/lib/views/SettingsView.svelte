@@ -6,9 +6,11 @@
     cycleData,
     exportJson,
     importJson,
-    loadSampleData,
+    loadScenario,
+    mock,
     updateCycleSettings,
   } from '../cycle/store.svelte'
+  import { MOCK, SCENARIOS } from '../cycle/mock'
   import { isWeb } from '../platform/platform'
   import { THEMES, settings } from '../settings/settings.svelte'
   import ConfirmDialog from '../ui/ConfirmDialog.svelte'
@@ -31,6 +33,7 @@
   }
 
   async function handleExport() {
+    if (MOCK) return flash('Mock mode: no file was saved')
     const json = exportJson()
     const fileName = `crimson-backup-${new Date().toISOString().slice(0, 10)}.json`
     if (isWeb) {
@@ -58,6 +61,7 @@
   }
 
   async function handleImport() {
+    if (MOCK) return flash('Mock mode: import is off')
     if (isWeb) {
       fileInput?.click()
       return
@@ -91,6 +95,18 @@
 
   {#if statusMsg}
     <div class="toast" role="status">{statusMsg}</div>
+  {/if}
+
+  {#if MOCK}
+    <section class="block mock">
+      <h2 class="section-label">Mock data</h2>
+      <p>Everything is made up. Pick a state to preview.</p>
+      <div class="states">
+        {#each SCENARIOS as s (s.id)}
+          <button aria-pressed={mock.scenario === s.id} onclick={() => loadScenario(s.id)}>{s.label}</button>
+        {/each}
+      </div>
+    </section>
   {/if}
 
   <section class="block">
@@ -146,7 +162,7 @@
 
       <label class="row toggle">
         <div class="row-copy">
-          <strong>Fertile window & ovulation</strong>
+          <strong>Fertile window and ovulation</strong>
           <span class="sub">Show estimated dates</span>
         </div>
         <input
@@ -182,25 +198,15 @@
   <section class="block">
     <h2 class="section-label">Appearance</h2>
     <div class="group">
-      <div class="row theme-row">
-        <div class="theme-grid">
-          {#each THEMES as th (th.id)}
-            <button
-              class={['theme-item', settings.theme === th.id && 'active']}
-              onclick={() => (settings.theme = th.id)}
-            >
-              <span
-                class="swatch"
-                style:background={th.palette
-                  ? th.palette.bg
-                  : 'linear-gradient(135deg, #fbfaf7 50%, #0f0f10 50%)'}
-              >
-                <i style:background={th.palette ? th.palette.accent : '#860b1e'}></i>
-              </span>
-              <span class="th-label">{th.label}</span>
-            </button>
-          {/each}
-        </div>
+      <div class="themes" role="radiogroup" aria-label="Theme">
+        {#each THEMES as th (th.id)}
+          <button role="radio" aria-checked={settings.theme === th.id} onclick={() => (settings.theme = th.id)}>
+            <span class="swatch" style:background="linear-gradient(135deg, {th.swatch[0]} 50%, {th.swatch[1]} 50%)">
+              <i></i>
+            </span>
+            {th.label}
+          </button>
+        {/each}
       </div>
 
       <label class="row toggle">
@@ -219,7 +225,7 @@
   </section>
 
   <section class="block">
-    <h2 class="section-label">Data & privacy</h2>
+    <h2 class="section-label">Data and privacy</h2>
     <div class="group">
       <button class="row action-row" onclick={handleExport}>
         <span class="row-icon"><Icon name="download" size={18} /></span>
@@ -230,12 +236,6 @@
       <button class="row action-row" onclick={handleImport}>
         <span class="row-icon"><Icon name="upload" size={18} /></span>
         <span class="row-copy"><strong>Import backup</strong></span>
-        <span class="end"><Icon name="chevronRight" size={16} /></span>
-      </button>
-
-      <button class="row action-row" onclick={() => { loadSampleData(); flash('Sample data loaded') }}>
-        <span class="row-icon"><Icon name="sparkle" size={18} /></span>
-        <span class="row-copy"><strong>Load sample data</strong></span>
         <span class="end"><Icon name="chevronRight" size={16} /></span>
       </button>
 
@@ -253,7 +253,6 @@
 
   <footer class="about">
     <span>Crimson v{__APP_VERSION__}</span>
-    <span>·</span>
     <span>{Object.keys(cycleData.logs).length} logged days</span>
   </footer>
 </div>
@@ -275,176 +274,192 @@
 
 <style>
   .settings {
-    display: flex;
-    flex-direction: column;
-    gap: 1.4rem;
+    display: grid;
+    gap: 2rem;
+  }
+  .page-title {
+    padding-top: 0.4rem;
   }
   .toast {
-    padding: 0.65rem 1rem;
-    border-radius: 14px;
-    background: var(--accent);
-    color: var(--accent-fg);
-    font-size: 0.88rem;
+    position: fixed;
+    z-index: 50;
+    left: 50%;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    translate: -50%;
+    padding: 0.7rem 1.2rem;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--bg);
     font-weight: 600;
-    text-align: center;
-  }
-  .block {
-    display: flex;
-    flex-direction: column;
+    white-space: nowrap;
   }
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.9rem;
-    padding: 0.88rem 1rem;
-    min-height: 54px;
+    gap: 1rem;
+    width: 100%;
+    min-height: 62px;
+    padding: 0.55rem 0;
+    border-radius: 0;
+    text-align: left;
   }
   .row-copy {
+    display: flex;
     flex: 1;
-    min-width: 0;
+    flex-direction: column;
+    line-height: 1.35;
   }
   .row-copy strong {
-    display: block;
-    font-size: 0.94rem;
-    font-weight: 550;
+    font-weight: 600;
   }
-  .sub {
-    display: block;
-    font-size: 0.79rem;
+  .sub,
+  .mock p {
+    font-size: 0.9rem;
     color: var(--muted);
   }
   .toggle {
     cursor: pointer;
   }
-
-  /* Compact native pill stepper */
   .stepper {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.15rem;
-    padding: 0.2rem;
     border-radius: 999px;
-    background: var(--bg);
-    flex-shrink: 0;
+    background: var(--surface);
   }
   .stepper button {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border-radius: 50%;
-    color: var(--fg);
   }
   .stepper button:hover {
     background: var(--surface-strong);
   }
   .stepper span {
-    min-width: 34px;
+    min-width: 2.2rem;
     text-align: center;
-    font-size: 0.88rem;
-    font-weight: 650;
+    font-weight: 700;
   }
-
   .seg {
-    display: inline-flex;
+    display: flex;
     padding: 3px;
     border-radius: 999px;
-    background: var(--bg);
+    background: var(--surface);
   }
   .seg button {
+    height: 38px;
     border-radius: 999px;
-    padding: 0.34rem 0.85rem;
-    font-size: 0.82rem;
-    font-weight: 600;
     color: var(--muted);
+    font-weight: 600;
   }
   .seg button.active {
+    background: var(--fg);
+    color: var(--bg);
+  }
+
+  .mock p {
+    margin: -0.5rem 0 0.8rem;
+  }
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .states button {
+    min-height: 40px;
+    padding: 0 0.95rem;
+    border-radius: 999px;
+    background: var(--surface);
+    font-weight: 550;
+  }
+  .states button:hover {
+    background: var(--surface-strong);
+  }
+  .states button[aria-pressed='true'] {
     background: var(--accent);
     color: var(--accent-fg);
   }
 
-  .theme-row {
-    padding: 0.95rem 0.85rem;
-  }
-  .theme-grid {
-    width: 100%;
+  .themes {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.65rem 0.4rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+    padding: 1rem 0;
   }
-  .theme-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.38rem;
-    padding: 0.35rem 0.2rem;
-    border-radius: 12px;
-  }
-  .swatch {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
+  .themes button {
     display: grid;
-    place-items: center;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 16%, transparent);
-    transition: box-shadow 160ms ease, transform 160ms ease;
-  }
-  .theme-item.active .swatch {
-    box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--accent);
-  }
-  .swatch i {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-  }
-  .th-label {
-    font-size: 0.76rem;
+    justify-items: center;
+    gap: 0.45rem;
+    padding: 0;
+    font-size: 0.9rem;
     font-weight: 550;
     color: var(--muted);
   }
-  .theme-item.active .th-label {
-    color: var(--fg);
-    font-weight: 650;
-  }
-
-  .action-row {
-    width: 100%;
-    border-radius: 0;
-    text-align: left;
-    padding: 0.85rem 1rem;
-  }
-  .action-row:hover {
-    background: var(--surface-strong);
-  }
-  .row-icon {
+  .swatch {
     display: grid;
     place-items: center;
-    color: var(--muted);
+    width: 100%;
+    height: 62px;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--divider);
   }
-  .action-row.danger .row-icon {
-    color: #cf3644;
+  .swatch i {
+    width: 18px;
+    height: 18px;
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    background: #a50e26;
+  }
+  .themes button[aria-checked='true'] {
+    color: var(--fg);
+    font-weight: 700;
+  }
+  .themes button[aria-checked='true'] .swatch {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg);
+  }
+
+  .row-icon {
+    display: grid;
   }
   .end {
+    display: grid;
     color: var(--muted);
-    opacity: 0.6;
   }
   .privacy-note {
     display: flex;
     align-items: center;
-    gap: 0.38rem;
-    margin: 0.6rem 0.35rem 0;
-    font-size: 0.78rem;
+    gap: 0.5rem;
+    margin: 0.9rem 0 0;
+    font-size: 0.9rem;
     color: var(--muted);
   }
-
   .about {
     display: flex;
-    justify-content: center;
-    gap: 0.45rem;
-    font-size: 0.78rem;
+    justify-content: space-between;
+    padding-bottom: 1rem;
+    font-size: 0.9rem;
     color: var(--muted);
-    padding: 0.25rem 0 0.75rem;
+  }
+  @media (min-width: 820px) {
+    .settings {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 3rem;
+      align-items: start;
+    }
+    .page-title,
+    .mock,
+    .about {
+      grid-column: 1 / -1;
+    }
+    /* Cycle defaults is the tall one; the other two stack beside it. */
+    .mock + .block {
+      grid-row: span 2;
+    }
+    .toast {
+      bottom: 28px;
+    }
   }
 </style>

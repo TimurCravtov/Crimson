@@ -62,6 +62,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       watch: { ignored: ['**/src-tauri/**'] },
     },
-    build: { target: 'es2022', outDir: web ? 'dist-web' : 'dist' },
+    // Fonts stay separate files: the Tauri CSP does not allow data: fonts.
+    build: { target: 'es2022', assetsInlineLimit: 0, outDir: web ? 'dist-web' : 'dist' },
   }
 })

@@ -1,100 +1,11 @@
-export type ThemeName = 'system' | 'light' | 'dark' | 'sepia' | 'midnight' | 'black'
+export type ThemeName = 'system' | 'light' | 'dark' | 'black'
 
-export interface Palette {
-  bg: string
-  surface: string
-  surfaceStrong: string
-  fg: string
-  muted: string
-  accent: string
-  accentFg: string
-  fertile: string
-  ovulation: string
-  dark: boolean
-}
-
-export const THEMES: { id: ThemeName; label: string; palette: Palette | null }[] = [
-  { id: 'system', label: 'System', palette: null },
-  {
-    id: 'light',
-    label: 'Paper',
-    palette: {
-      bg: '#fbfaf7',
-      surface: '#f4f1ec',
-      surfaceStrong: '#eae5dd',
-      fg: '#1d1d1b',
-      muted: '#77756e',
-      accent: '#860b1e',
-      accentFg: '#fbfaf7',
-      fertile: '#2f7d6d',
-      ovulation: '#b7791f',
-      dark: false,
-    },
-  },
-  {
-    id: 'sepia',
-    label: 'Warm Sepia',
-    palette: {
-      bg: '#f4ecd8',
-      surface: '#ebe1ca',
-      surfaceStrong: '#dfd2b5',
-      fg: '#3c2e20',
-      muted: '#82715b',
-      accent: '#8e1b24',
-      accentFg: '#f4ecd8',
-      fertile: '#2d6a5c',
-      ovulation: '#9d6616',
-      dark: false,
-    },
-  },
-  {
-    id: 'dark',
-    label: 'Charcoal',
-    palette: {
-      bg: '#121212',
-      surface: '#1b1a1b',
-      surfaceStrong: '#262426',
-      fg: '#e8e5df',
-      muted: '#928e88',
-      accent: '#df4b5f',
-      accentFg: '#121212',
-      fertile: '#5ec2ab',
-      ovulation: '#e8b355',
-      dark: true,
-    },
-  },
-  {
-    id: 'midnight',
-    label: 'Midnight',
-    palette: {
-      bg: '#10141f',
-      surface: '#181e2c',
-      surfaceStrong: '#222a3d',
-      fg: '#e4e8f1',
-      muted: '#8591aa',
-      accent: '#ec5b70',
-      accentFg: '#10141f',
-      fertile: '#5cc8b4',
-      ovulation: '#eab860',
-      dark: true,
-    },
-  },
-  {
-    id: 'black',
-    label: 'AMOLED',
-    palette: {
-      bg: '#000000',
-      surface: '#0e0e0f',
-      surfaceStrong: '#1a1a1c',
-      fg: '#e4e4e4',
-      muted: '#808084',
-      accent: '#eb4d63',
-      accentFg: '#000000',
-      fertile: '#5bc4ad',
-      ovulation: '#e8b355',
-      dark: true,
-    },
-  },
+/** Every theme is a pair of neutral grays; the colours themselves live in style.css under [data-theme]. */
+export const THEMES: { id: ThemeName; label: string; swatch: [string, string] }[] = [
+  { id: 'system', label: 'System', swatch: ['#e4e4e4', '#131313'] },
+  { id: 'light', label: 'Ash', swatch: ['#e4e4e4', '#f3f3f3'] },
+  { id: 'dark', label: 'Graphite', swatch: ['#131313', '#2c2c2c'] },
+  { id: 'black', label: 'Black', swatch: ['#000000', '#212121'] },
 ]
 
 const KEY = 'crimson-ui-settings'
@@ -125,40 +36,17 @@ function load(): UiSettings {
 
 export const settings = $state<UiSettings>(load())
 
-const VARS = [
-  '--bg',
-  '--surface',
-  '--surface-strong',
-  '--fg',
-  '--muted',
-  '--accent',
-  '--accent-fg',
-  '--fertile',
-  '--ovulation',
-] as const
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)')
+const system = $state({ dark: prefersDark.matches })
+prefersDark.addEventListener('change', (e) => (system.dark = e.matches))
 
 export function applySettings() {
   const root = document.documentElement
-  root.dataset.theme = settings.theme
+  root.dataset.theme = settings.theme === 'system' ? (system.dark ? 'dark' : 'light') : settings.theme
   root.classList.toggle('no-motion', !settings.animations)
-
-  const theme = THEMES.find((t) => t.id === settings.theme)
-  if (!theme?.palette) {
-    for (const v of VARS) root.style.removeProperty(v)
-    root.style.removeProperty('color-scheme')
-  } else {
-    const p = theme.palette
-    root.style.setProperty('--bg', p.bg)
-    root.style.setProperty('--surface', p.surface)
-    root.style.setProperty('--surface-strong', p.surfaceStrong)
-    root.style.setProperty('--fg', p.fg)
-    root.style.setProperty('--muted', p.muted)
-    root.style.setProperty('--accent', p.accent)
-    root.style.setProperty('--accent-fg', p.accentFg)
-    root.style.setProperty('--fertile', p.fertile)
-    root.style.setProperty('--ovulation', p.ovulation)
-    root.style.setProperty('color-scheme', p.dark ? 'dark' : 'light')
-  }
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
 
   try {
     localStorage.setItem(KEY, JSON.stringify(settings))

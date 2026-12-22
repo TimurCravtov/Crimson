@@ -93,17 +93,18 @@
   /* Renders the emblem in the active theme's accent so it stays crisp in both light and dark modes. */
   .mark {
     display: inline-block;
-    width: 21px;
-    height: 21px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
-    background: var(--accent);
+    background: var(--accent-ink);
     -webkit-mask: var(--logo) center / contain no-repeat;
     mask: var(--logo) center / contain no-repeat;
   }
   .app {
-    font-weight: 700;
-    font-size: 0.94rem;
-    letter-spacing: -0.02em;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.35rem;
+    line-height: 1;
     color: var(--fg);
   }
   .spacer {
@@ -134,20 +135,11 @@
     background: color-mix(in srgb, var(--fg) 8%, transparent);
   }
   .controls .close:hover {
-    background: #d93848;
+    background: var(--accent);
     color: #fff;
   }
   :global(html.mobile) .topbar {
     height: 42px;
     padding: 0 1.25rem;
-  }
-  :global(html.mobile) .mark {
-    width: 19px;
-    height: 19px;
-  }
-  :global(html.mobile) .app {
-    font-size: 0.88rem;
-    color: var(--muted);
-    font-weight: 650;
   }
 </style>

@@ -8,10 +8,12 @@
 
   let {
     title,
+    subtitle,
     onClose,
     children,
   }: {
     title: string
+    subtitle?: string
     onClose: () => void
     children: Snippet
   } = $props()
@@ -82,7 +84,10 @@
       </div>
     {/if}
     <header>
-      <h3>{title}</h3>
+      <div>
+        <h3>{title}</h3>
+        {#if subtitle}<p>{subtitle}</p>{/if}
+      </div>
       <button class="close-btn" aria-label="Close" onclick={onClose}>
         <Icon name="close" size={18} />
       </button>
@@ -98,8 +103,7 @@
     position: fixed;
     inset: 0;
     z-index: 90;
-    background: rgb(0 0 0 / 0.42);
-    backdrop-filter: blur(2px);
+    background: rgb(0 0 0 / 0.6);
   }
   .host {
     position: fixed;
@@ -155,21 +159,26 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0.9rem 1rem 0.65rem 1.25rem;
-    border-bottom: 1px solid var(--divider);
   }
   .host.mobile header {
     padding-top: 0.35rem;
   }
   h3 {
     margin: 0;
-    font-size: 1.05rem;
-    font-weight: 650;
+    font-family: var(--display);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.05;
+  }
+  header p {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
   }
   .close-btn {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: none;
     border-radius: 50%;

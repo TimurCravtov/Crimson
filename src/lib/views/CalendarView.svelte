@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { formatFullDate, formatMonthYear, getMonthGrid, todayIso, weekdayLabels } from '../cycle/dates'
+  import { diffDays, formatFullDate, formatMonthYear, fromIso, getMonthGrid, todayIso, weekdayLabels } from '../cycle/dates'
   import { getDayPrediction } from '../cycle/predictions'
   import { cycleData, useStats } from '../cycle/store.svelte'
   import { MOOD_OPTIONS, SYMPTOM_OPTIONS } from '../cycle/types'
+  import { phaseForDay, phaseMeta } from '../cycle/predictions'
   import Icon from '../ui/Icon.svelte'
 
   let { onOpenDay }: { onOpenDay: (date: string) => void } = $props()
@@ -16,21 +17,54 @@
   const stats = $derived(useStats())
   const weekdays = $derived(weekdayLabels(cycleData.settings.weekStartsOn))
   const monthPrefix = $derived(`${year}-${String(month + 1).padStart(2, '0')}-`)
-  const days = $derived(
-    getMonthGrid(year, month, cycleData.settings.weekStartsOn).map((iso) => ({
-      iso,
-      dayNum: Number(iso.slice(8, 10)),
-      inMonth: iso.startsWith(monthPrefix),
-      isToday: iso === today,
-      isSelected: iso === selectedDate,
-      pred: getDayPrediction(cycleData, stats, iso),
-    })),
-  )
+  type Kind = 'period' | 'predicted' | 'fertile' | 'plain'
+  const days = $derived.by(() => {
+    const cells = getMonthGrid(year, month, cycleData.settings.weekStartsOn).map((iso) => {
+      const pred = getDayPrediction(cycleData, stats, iso)
+      const kind: Kind = pred.isPeriod
+        ? 'period'
+        : pred.isPredictedPeriod
+          ? 'predicted'
+          : pred.isFertile || pred.isOvulation
+            ? 'fertile'
+            : 'plain'
+      return { iso, dayNum: Number(iso.slice(8, 10)), inMonth: iso.startsWith(monthPrefix), pred, kind }
+    })
+    // Neighbouring days of one kind join into a single band, broken at the edges of the week.
+    const joined = cells.map((cell, i) => ({
+      ...cell,
+      start: i % 7 === 0 || cells[i - 1].kind !== cell.kind,
+      end: i % 7 === 6 || cells[i + 1].kind !== cell.kind,
+    }))
+    return joined.slice(0, joined.slice(35).some((d) => d.inMonth) ? 42 : 35)
+  })
 
   const selectedLog = $derived(
     cycleData.logs[selectedDate] ?? { date: selectedDate, flow: 'none', symptoms: [], moods: [], note: '' },
   )
   const selectedPred = $derived(getDayPrediction(cycleData, stats, selectedDate))
+
+  const status = $derived.by(() => {
+    if (selectedPred.isPeriod) return `Period, ${selectedPred.loggedFlow} flow`
+    if (selectedPred.isPredictedPeriod) return 'Period predicted'
+    if (selectedPred.isOvulation) return 'Ovulation, estimated'
+    if (selectedPred.isFertile) return 'Fertile window'
+    if (selectedLog.flow === 'spotting') return 'Spotting'
+    return cycleDay
+      ? phaseMeta(phaseForDay(cycleDay, stats.avgCycleLength, stats.avgPeriodLength, cycleData.settings.lutealLength)).label
+      : 'Nothing logged'
+  })
+  /** Cycle day of the selected date, counted from the logged period before it. */
+  const cycleDay = $derived.by(() => {
+    const from = stats.periods.find((p) => p.start <= selectedDate)
+    if (!from) return null
+    const day = diffDays(from.start, selectedDate) + 1
+    return from === stats.periods[0] && day > stats.avgCycleLength ? null : day
+  })
+  const isCurrentMonth = $derived(today.startsWith(monthPrefix))
+  const selectedName = $derived(
+    fromIso(selectedDate).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }),
+  )
 
   function prevMonth() {
     if (month === 0) {
@@ -64,324 +98,293 @@
 </script>
 
 <div class="calendar-view">
-  <header class="head-row">
-    <h1 class="page-title">{formatMonthYear(year, month)}</h1>
-    <div class="nav">
-      <button class="today-pill tonal" onclick={jumpToday}>Today</button>
-      <button class="arrow" aria-label="Previous month" onclick={prevMonth}>
-        <Icon name="chevronLeft" size={20} />
-      </button>
-      <button class="arrow" aria-label="Next month" onclick={nextMonth}>
-        <Icon name="chevronRight" size={20} />
-      </button>
+  <section class="month">
+    <header>
+      <h1 class="page-title">{formatMonthYear(year, month)}</h1>
+      {#if !isCurrentMonth}
+        <button class="tonal jump" onclick={jumpToday}>Today</button>
+      {/if}
+      <button class="arrow" aria-label="Previous month" onclick={prevMonth}><Icon name="chevronLeft" size={22} /></button>
+      <button class="arrow" aria-label="Next month" onclick={nextMonth}><Icon name="chevronRight" size={22} /></button>
+    </header>
+
+    <div class="weekdays" aria-hidden="true">
+      {#each weekdays as wd, i (i)}<span>{wd}</span>{/each}
     </div>
-  </header>
 
-  <div class="weekdays">
-    {#each weekdays as wd, i (i)}
-      <span>{wd}</span>
-    {/each}
-  </div>
+    <div class="grid">
+      {#each days as d (d.iso)}
+        <button
+          class={[
+            'cell',
+            d.kind,
+            d.pred.loggedFlow,
+            !d.inMonth && 'outside',
+            d.start && 'start',
+            d.end && 'end',
+            d.iso === today && 'today',
+            d.iso === selectedDate && 'selected',
+            d.pred.isOvulation && 'ovulation',
+          ]}
+          aria-label={formatFullDate(d.iso)}
+          aria-pressed={d.iso === selectedDate}
+          onclick={() => pickDate(d.iso)}
+          ondblclick={() => onOpenDay(d.iso)}
+        >
+          <span class="num tabular">{d.dayNum}</span>
+          {#if d.pred.hasDetails}<i class="dot"></i>{/if}
+        </button>
+      {/each}
+    </div>
 
-  <div class="grid">
-    {#each days as d (d.iso)}
-      <button
-        class={[
-          'cell',
-          !d.inMonth && 'outside',
-          d.isToday && 'today',
-          d.isSelected && 'selected',
-          d.pred.isPeriod && 'period',
-          d.pred.loggedFlow === 'light' && 'light',
-          d.pred.loggedFlow === 'medium' && 'medium',
-          d.pred.loggedFlow === 'heavy' && 'heavy',
-          d.pred.isPredictedPeriod && 'predicted',
-          cycleData.settings.showFertileWindow && d.pred.isFertile && 'fertile',
-          cycleData.settings.showFertileWindow && d.pred.isOvulation && 'ovulation',
-        ]}
-        aria-label={formatFullDate(d.iso)}
-        onclick={() => pickDate(d.iso)}
-        ondblclick={() => onOpenDay(d.iso)}
-      >
-        <span class="num tabular">{d.dayNum}</span>
-        {#if d.pred.hasDetails}
-          <span class={['dot', d.pred.loggedFlow === 'spotting' && 'spotting']}></span>
-        {/if}
-      </button>
-    {/each}
-  </div>
+    <div class="legend">
+      <span><i class="sw period"></i>Period, light to heavy</span>
+      <span><i class="sw predicted"></i>Predicted</span>
+      {#if cycleData.settings.showFertileWindow}
+        <span><i class="sw fertile"></i>Fertile</span>
+        <span><i class="sw ovulation"></i>Ovulation</span>
+      {/if}
+    </div>
+  </section>
 
-  <div class="legend">
-    <span><i class="sw period"></i>Period</span>
-    <span><i class="sw predicted"></i>Predicted</span>
-    {#if cycleData.settings.showFertileWindow}
-      <span><i class="sw fertile"></i>Fertile</span>
-      <span><i class="sw ovulation"></i>Ovulation</span>
-    {/if}
-  </div>
-
-  <!-- Minimal native selected-day row -->
-  <section class="group inspector">
-    <div class="insp-top">
+  <section class="inspector">
+    <div class="day">
+      <span class="big tabular">{Number(selectedDate.slice(8))}</span>
       <div>
-        <h3>{formatFullDate(selectedDate)}</h3>
-        <p class="status">
-          {#if selectedPred.isPeriod}
-            Period · {selectedPred.loggedFlow} flow
-          {:else if selectedPred.isPredictedPeriod}
-            Predicted period
-          {:else if cycleData.settings.showFertileWindow && selectedPred.isOvulation}
-            Estimated ovulation
-          {:else if cycleData.settings.showFertileWindow && selectedPred.isFertile}
-            Fertile window
-          {:else if selectedLog.flow === 'spotting'}
-            Spotting logged
-          {:else}
-            Nothing logged
-          {/if}
-        </p>
+        <h2>{status}</h2>
+        <p>{selectedName}{cycleDay ? `, cycle day ${cycleDay}` : ''}</p>
       </div>
-      <button class="primary edit-btn" onclick={() => onOpenDay(selectedDate)}>
-        {selectedPred.isPeriod || selectedPred.hasDetails ? 'Edit' : 'Log'}
-      </button>
     </div>
 
-    {#if selectedLog.symptoms.length > 0 || selectedLog.moods.length > 0 || selectedLog.note.trim()}
-      <div class="insp-details">
-        <div class="tags">
-          {#each selectedLog.symptoms as id}
-            <span class="tag symptom">{SYMPTOM_OPTIONS.find((o) => o.id === id)?.label ?? id}</span>
-          {/each}
-          {#each selectedLog.moods as id}
-            <span class="tag mood">{MOOD_OPTIONS.find((o) => o.id === id)?.label ?? id}</span>
-          {/each}
-        </div>
-        {#if selectedLog.note.trim()}
-          <p class="note">{selectedLog.note}</p>
-        {/if}
+    {#if selectedLog.symptoms.length || selectedLog.moods.length}
+      <div class="tags">
+        {#each selectedLog.symptoms as id (id)}
+          <span class="tag symptom">{SYMPTOM_OPTIONS.find((o) => o.id === id)?.label ?? id}</span>
+        {/each}
+        {#each selectedLog.moods as id (id)}
+          <span class="tag mood">{MOOD_OPTIONS.find((o) => o.id === id)?.label ?? id}</span>
+        {/each}
       </div>
     {/if}
+    {#if selectedLog.note.trim()}<p class="note">{selectedLog.note}</p>{/if}
+
+    <button class="primary edit" onclick={() => onOpenDay(selectedDate)}>
+      {selectedPred.isPeriod || selectedPred.hasDetails ? 'Edit this day' : 'Log this day'}
+    </button>
   </section>
 </div>
 
 <style>
   .calendar-view {
-    display: flex;
-    flex-direction: column;
-    gap: 1.15rem;
+    display: grid;
+    gap: 1.75rem;
   }
-  .head-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-  .head-row .page-title {
-    margin: 0;
-    font-size: 1.5rem;
-  }
-  .nav {
+  header {
     display: flex;
     align-items: center;
-    gap: 0.15rem;
+    gap: 0.25rem;
+    min-height: 44px;
+    margin-bottom: 1rem;
   }
-  .today-pill {
-    padding: 0.35rem 0.78rem;
+  .page-title {
+    flex: 1;
+    font-size: clamp(1.9rem, 9vw, 2.5rem);
+    white-space: nowrap;
+  }
+  .jump {
+    padding: 0.4rem 0.8rem;
     border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    margin-right: 0.15rem;
+    font-size: 0.9rem;
   }
   .arrow {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 44px;
     padding: 0;
-    border-radius: 50%;
-    color: var(--muted);
   }
   .arrow:hover {
     background: var(--surface);
-    color: var(--fg);
   }
-
-  .weekdays {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    text-align: center;
-    font-size: 0.72rem;
-    font-weight: 650;
-    color: var(--muted);
-    margin-bottom: -0.55rem;
-  }
-
+  .weekdays,
   .grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 0.32rem 0.2rem;
-    justify-items: center;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
-
+  .weekdays {
+    padding-bottom: 0.4rem;
+    text-align: center;
+    font-size: 0.87rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .grid {
+    row-gap: 6px;
+  }
   .cell {
+    --r: 24px;
     position: relative;
-    width: min(46px, 12.2vw);
-    height: min(46px, 12.2vw);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    height: 48px;
     padding: 0;
-    border-radius: 50%;
-    font-size: 0.92rem;
-    font-weight: 500;
-    color: var(--fg);
-  }
-  .cell.outside {
-    opacity: 0.28;
-  }
-  .cell.fertile {
-    background: var(--fertile-soft);
-    color: var(--fertile);
+    border-radius: 0;
     font-weight: 600;
   }
-  .cell.ovulation {
-    box-shadow: inset 0 0 0 1.5px var(--ovulation);
-    color: var(--ovulation);
-    font-weight: 700;
+  .cell:active:not(:disabled) {
+    transform: none;
   }
-  .cell.predicted {
-    background: var(--accent-soft);
-    color: var(--accent);
-    box-shadow: inset 0 0 0 1.25px color-mix(in srgb, var(--accent) 45%, transparent);
-    font-weight: 600;
+  .cell.start {
+    border-start-start-radius: var(--r);
+    border-end-start-radius: var(--r);
+  }
+  .cell.end {
+    border-start-end-radius: var(--r);
+    border-end-end-radius: var(--r);
   }
   .cell.period {
-    color: var(--accent-fg);
-    font-weight: 700;
-    box-shadow: none;
+    background: var(--accent);
+    color: #fff;
   }
   .cell.period.light {
-    background: color-mix(in srgb, var(--accent) 62%, var(--bg));
+    background: var(--flow-light);
   }
   .cell.period.medium {
-    background: color-mix(in srgb, var(--accent) 84%, var(--bg));
+    background: var(--flow-medium);
   }
-  .cell.period.heavy {
-    background: var(--accent);
+  .cell.predicted {
+    background: var(--hatch);
   }
-  .cell.today:not(.period) .num {
+  /* A solid patch keeps the number readable on the hatching */
+  .cell.predicted .num {
+    background: var(--bg);
+  }
+  .cell.fertile {
+    background: var(--surface-strong);
+  }
+  .cell.outside:not(.selected) {
+    opacity: 0.32;
+  }
+  .cell:hover .num {
+    box-shadow: inset 0 0 0 2px var(--mark);
+  }
+  .num {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+  .cell.ovulation .num {
+    box-shadow: inset 0 0 0 2px var(--fg);
+  }
+  .cell.today .num {
     font-weight: 800;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-thickness: 2px;
+    text-decoration: underline 2.5px;
+    text-underline-offset: 4px;
   }
-  .cell.selected {
-    outline: 2px solid var(--fg);
-    outline-offset: 2px;
+  .cell.selected .num {
+    background: var(--fg);
+    color: var(--bg);
   }
-
   .dot {
     position: absolute;
-    bottom: 6px;
+    bottom: 3px;
     width: 4px;
     height: 4px;
     border-radius: 50%;
     background: currentColor;
-    opacity: 0.65;
   }
-  .dot.spotting {
-    background: var(--accent);
-    opacity: 1;
-  }
-
   .legend {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.6rem 1.05rem;
-    font-size: 0.75rem;
+    gap: 0.4rem 1.1rem;
+    margin-top: 1.1rem;
+    font-size: 0.87rem;
     color: var(--muted);
-    padding: 0.15rem 0;
   }
   .legend span {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.45rem;
   }
   .sw {
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
+    width: 26px;
+    height: 13px;
+    border-radius: 999px;
   }
   .sw.period {
-    background: var(--accent);
+    background: linear-gradient(
+      90deg,
+      var(--flow-light) 33%,
+      var(--flow-medium) 33% 66%,
+      var(--accent) 66%
+    );
   }
   .sw.predicted {
-    background: var(--accent-soft);
-    box-shadow: inset 0 0 0 1.2px color-mix(in srgb, var(--accent) 50%, transparent);
+    background: var(--hatch);
   }
   .sw.fertile {
-    background: var(--fertile-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fertile) 50%, transparent);
+    background: var(--surface-strong);
   }
   .sw.ovulation {
-    box-shadow: inset 0 0 0 1.5px var(--ovulation);
+    width: 13px;
+    box-shadow: inset 0 0 0 2px var(--fg);
   }
 
   .inspector {
-    padding: 1rem 1.1rem;
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    padding: 1.2rem;
+    border-radius: 22px;
+    background: var(--surface);
   }
-  .insp-top {
+  .day {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    gap: 1rem;
   }
-  .insp-top h3 {
+  .big {
+    min-width: 3.4rem;
+    font-family: var(--display);
+    font-size: 4rem;
+    font-weight: 600;
+    line-height: 0.85;
+    text-align: center;
+  }
+  h2 {
     margin: 0;
-    font-size: 0.96rem;
-    font-weight: 650;
+    font-size: 1.15rem;
+    font-weight: 700;
   }
-  .status {
-    margin: 0.1rem 0 0;
-    font-size: 0.84rem;
+  .day p,
+  .note {
+    margin: 0;
+  }
+  .day p {
     color: var(--muted);
   }
-  .edit-btn {
-    border-radius: 999px;
-    padding: 0.45rem 1.15rem;
-    font-size: 0.86rem;
-    flex-shrink: 0;
-  }
-  .insp-details {
-    margin-top: 0.85rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--divider);
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-  }
-  .tag {
-    font-size: 0.76rem;
-    font-weight: 600;
-    padding: 0.22rem 0.58rem;
+  .edit {
+    height: 48px;
     border-radius: 999px;
   }
-  .tag.symptom {
-    color: var(--accent);
-    background: var(--accent-soft);
-  }
-  .tag.mood {
-    color: var(--fertile);
-    background: var(--fertile-soft);
-  }
-  .note {
-    margin: 0.55rem 0 0;
-    font-size: 0.88rem;
-    white-space: pre-wrap;
+  @media (min-width: 820px) {
+    .calendar-view {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+    .cell {
+      --r: 30px;
+      height: 60px;
+    }
+    .num {
+      width: 44px;
+      height: 44px;
+    }
+    .inspector {
+      margin-top: 60px;
+    }
   }
 </style>

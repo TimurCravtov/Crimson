@@ -1,346 +1,354 @@
 <script lang="ts">
-  import { formatShortDate } from '../cycle/dates'
-  import { loadSampleData, useStats } from '../cycle/store.svelte'
-  import Icon from '../ui/Icon.svelte'
+  import { diffDays, formatFullDate, formatShortDate } from '../cycle/dates'
+  import { cycleData, loadScenario, useStats } from '../cycle/store.svelte'
+  import type { SymptomId } from '../cycle/types'
 
   let { onOpenDay, onOpenCalendar }: { onOpenDay: (date: string) => void; onOpenCalendar: () => void } = $props()
 
   const stats = $derived(useStats())
 
-  const chartCycles = $derived(
-    stats.periods
-      .filter((p) => p.cycleLength !== null && p.cycleLength >= 15 && p.cycleLength <= 60)
-      .slice(0, 8)
-      .reverse()
-      .map((c) => ({
-        start: c.start,
-        val: c.cycleLength ?? 0,
-      })),
+  /** Newest first. The cycle in progress has no length of its own yet, only the days so far. */
+  const cycles = $derived(
+    stats.periods.slice(0, 8).map((p, i) => {
+      const next = stats.periods[i - 1]
+      return {
+        start: p.start,
+        period: p.length,
+        days: next ? diffDays(p.start, next.start) : (stats.currentCycleDay ?? p.length),
+        ongoing: !next,
+      }
+    }),
   )
+  const longest = $derived(Math.max(stats.avgCycleLength, ...cycles.map((c) => c.days)))
 
-  const maxCycle = $derived(Math.max(stats.avgCycleLength + 4, ...chartCycles.map((c) => c.val), 32))
-  const maxSymptomCount = $derived(Math.max(1, ...stats.symptomCounts.map((s) => s.count)))
+  const title = $derived.by(() => {
+    if (!stats.isCalculated) return 'One cycle in'
+    const spread = Math.ceil((stats.cycleVariation ?? 0) / 2)
+    return spread ? `${stats.avgCycleLength} days, give or take ${spread}` : `${stats.avgCycleLength} days, every time`
+  })
+
+  // How often each symptom fell on each day of the cycle.
+  const DAYS = $derived(Array.from({ length: stats.avgCycleLength }, (_, i) => i + 1))
+  const rows = $derived.by(() => {
+    const starts = stats.periods.map((p) => p.start)
+    const counts = new Map<SymptomId, number[]>()
+    for (const log of Object.values(cycleData.logs)) {
+      const from = starts.find((s) => s <= log.date)
+      if (!from) continue
+      const day = diffDays(from, log.date) + 1
+      if (day > stats.avgCycleLength) continue
+      for (const s of log.symptoms) {
+        const row = counts.get(s) ?? Array(stats.avgCycleLength).fill(0)
+        row[day - 1] += 1
+        counts.set(s, row)
+      }
+    }
+    return stats.symptomCounts
+      .filter((s) => counts.has(s.id))
+      .slice(0, 7)
+      .map((s) => ({ ...s, perDay: counts.get(s.id)! }))
+  })
+  const peak = $derived(Math.max(1, ...rows.flatMap((r) => r.perDay)))
+
+  let picked = $state<{ id: SymptomId; day: number } | null>(null)
+  const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`)
+  const readout = $derived.by(() => {
+    const row = rows.find((r) => r.id === picked?.id) ?? rows[0]
+    if (!row) return ''
+    const day = picked ? picked.day : row.perDay.indexOf(Math.max(...row.perDay)) + 1
+    const n = row.perDay[day - 1]
+    if (!picked) return `${row.label} show up most on day ${day}`
+    return n ? `${row.label} on day ${day}: logged ${times(n)}` : `${row.label} on day ${day}: never logged`
+  })
+
+  function point(e: PointerEvent, id: SymptomId) {
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const day = Math.floor(((e.clientX - box.left) / box.width) * DAYS.length) + 1
+    picked = { id, day: Math.min(DAYS.length, Math.max(1, day)) }
+  }
+  function keydown(e: KeyboardEvent, id: SymptomId) {
+    const move = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!move) return
+    e.preventDefault()
+    const from = picked?.id === id ? picked.day : 0
+    picked = { id, day: Math.min(DAYS.length, Math.max(1, from + move)) }
+  }
 </script>
 
-<div class="insights">
-  <h1 class="page-title">Insights</h1>
-
-  <section class="group stats-strip">
-    <div class="stat">
-      <span class="label">Avg cycle</span>
-      <strong class="value tabular">{stats.avgCycleLength}<small>d</small></strong>
-      <span class="meta">{stats.isCalculated ? 'Calculated' : 'Default'}</span>
-    </div>
-    <div class="stat">
-      <span class="label">Avg period</span>
-      <strong class="value tabular">{stats.avgPeriodLength}<small>d</small></strong>
-      <span class="meta">{stats.hasHistory ? `${stats.periods.length} logged` : 'Default'}</span>
-    </div>
-    <div class="stat">
-      <span class="label">Range</span>
-      <strong class="value tabular">{stats.cycleVariation !== null ? `±${stats.cycleVariation}` : '—'}<small>{stats.cycleVariation !== null ? 'd' : ''}</small></strong>
-      <span class="meta">
-        {stats.shortestCycle !== null && stats.longestCycle !== null
-          ? `${stats.shortestCycle}–${stats.longestCycle}d`
-          : '2+ cycles'}
-      </span>
-    </div>
-  </section>
-
-  {#if !stats.hasHistory}
-    <section class="empty">
-      <h3>No cycles logged yet</h3>
-      <p>Log a couple of periods to see length trends, variation, and symptom patterns.</p>
-      <div class="empty-actions">
-        <button class="primary pill" onclick={onOpenCalendar}>Open calendar</button>
-        <button class="tonal pill" onclick={loadSampleData}>Load sample data</button>
-      </div>
-    </section>
-  {:else}
-    {#if chartCycles.length > 0}
-      <section class="block">
-        <div class="block-head">
-          <h2 class="section-label">Cycle lengths</h2>
-          <span class="meta-right tabular">Avg {stats.avgCycleLength}d</span>
+{#if !stats.hasHistory}
+  <div class="empty">
+    <h1 class="page-title">Nothing to compare yet</h1>
+    <p>Log two periods and your cycle lengths and symptom patterns show up here.</p>
+    <button class="primary" onclick={onOpenCalendar}>Pick past dates</button>
+    <button class="text" onclick={() => loadScenario('luteal')}>Fill with mock data</button>
+  </div>
+{:else}
+  <div class="insights">
+    <header>
+      <h1 class="page-title">{title}</h1>
+      <dl>
+        <div>
+          <dt>Average period</dt>
+          <dd>{stats.avgPeriodLength} days</dd>
         </div>
-        <div class="group chart-card">
-          <div class="bars-wrap">
+        <div>
+          <dt>Shortest cycle</dt>
+          <dd>{stats.shortestCycle ? `${stats.shortestCycle} days` : 'Not yet'}</dd>
+        </div>
+        <div>
+          <dt>Longest cycle</dt>
+          <dd>{stats.longestCycle ? `${stats.longestCycle} days` : 'Not yet'}</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section>
+      <h2 class="section-label">Your cycles</h2>
+      <div class="cycles">
+        {#each cycles as c (c.start)}
+          <button
+            class={['cycle', c.ongoing && 'ongoing']}
+            onclick={() => onOpenDay(c.start)}
+            aria-label="Started {formatFullDate(c.start)}: {c.period} days of period, {c.days} days {c.ongoing ? 'so far' : 'in total'}"
+          >
+            <span class="date">{formatShortDate(c.start)}</span>
+            <span class="track">
+              <span class="bleed tabular" style:width="{(c.period / longest) * 100}%">{c.period}</span>
+              <span class="rest" style:width="{((c.days - c.period) / longest) * 100}%"></span>
+            </span>
+            <span class="total tabular">{c.days}</span>
+          </button>
+        {/each}
+      </div>
+      <p class="key">
+        <span><i class="bleed"></i>Period days</span>
+        <span><i class="rest"></i>Rest of the cycle</span>
+        <span><i class="now"></i>So far</span>
+      </p>
+    </section>
+
+    {#if rows.length}
+      <section class="when">
+        <h2 class="section-label">When symptoms show up</h2>
+        <p class="readout" aria-live="polite">{readout}</p>
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="matrix" onpointerleave={() => (picked = null)}>
+          {#each rows as r (r.id)}
+            <span class="name">{r.label}</span>
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
             <div
-              class="avg-line"
-              style:bottom="{Math.min(92, (stats.avgCycleLength / maxCycle) * 100)}%"
-            ></div>
-            {#each chartCycles as c (c.start)}
-              <div class="bar-col">
-                <span class="bar-val tabular">{c.val}</span>
-                <div class="bar-track">
-                  <div class="bar" style:height="{Math.max(12, Math.round((c.val / maxCycle) * 100))}%"></div>
-                </div>
-                <span class="bar-label">{formatShortDate(c.start)}</span>
-              </div>
-            {/each}
+              class="cells"
+              role="img"
+              tabindex="0"
+              aria-label="{r.label}: {r.perDay.map((n, i) => (n ? `day ${i + 1} ${times(n)}` : '')).filter(Boolean).join(', ')}"
+              style:grid-template-columns="repeat({DAYS.length}, minmax(0, 1fr))"
+              onpointermove={(e) => point(e, r.id)}
+              onpointerdown={(e) => point(e, r.id)}
+              onkeydown={(e) => keydown(e, r.id)}
+              onblur={() => (picked = null)}
+            >
+              {#each r.perDay as n, i (i)}
+                <i
+                  class={picked?.id === r.id && picked.day === i + 1 ? 'on' : undefined}
+                  style:--n="{n ? 30 + (70 * n) / peak : 0}%"
+                ></i>
+              {/each}
+            </div>
+          {/each}
+          <span></span>
+          <div class="axis" aria-hidden="true">
+            <span>Day 1</span>
+            <span style:left="{(13.5 / DAYS.length) * 100}%">14</span>
+            <span class="last">{DAYS.length}</span>
           </div>
         </div>
       </section>
     {/if}
-
-    {#if stats.symptomCounts.length > 0}
-      <section class="block">
-        <h2 class="section-label">Top symptoms</h2>
-        <div class="group sym-card">
-          {#each stats.symptomCounts.slice(0, 6) as sym (sym.id)}
-            <div class="sym-row">
-              <span class="sym-name">{sym.label}</span>
-              <div class="sym-track">
-                <div class="sym-fill" style:width="{(sym.count / maxSymptomCount) * 100}%"></div>
-              </div>
-              <span class="sym-count tabular">{sym.count}</span>
-            </div>
-          {/each}
-        </div>
-      </section>
-    {/if}
-
-    <section class="block">
-      <h2 class="section-label">History</h2>
-      <div class="group">
-        {#each stats.periods as p (p.start)}
-          <button class="row hist-row" onclick={() => onOpenDay(p.start)}>
-            <div class="hist-main">
-              <strong>{formatShortDate(p.start)} – {formatShortDate(p.end)}</strong>
-              <span class="sub tabular">{p.length} {p.length === 1 ? 'day' : 'days'}</span>
-            </div>
-            <div class="hist-end">
-              {#if p.cycleLength !== null}
-                <span class="badge tabular">{p.cycleLength}d cycle</span>
-              {:else}
-                <span class="badge muted">First</span>
-              {/if}
-              <Icon name="chevronRight" size={16} />
-            </div>
-          </button>
-        {/each}
-      </div>
-    </section>
-  {/if}
-</div>
+  </div>
+{/if}
 
 <style>
   .insights {
-    display: flex;
-    flex-direction: column;
-    gap: 1.45rem;
-  }
-  .stats-strip {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 1rem 0;
+    gap: 2.25rem;
   }
-  .stat {
-    position: relative;
+  .page-title {
+    padding-top: 0.4rem;
+    text-wrap: balance;
+  }
+  dl {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 0.1rem;
-    padding: 0 0.5rem;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.1rem 0 0;
   }
-  .stat + .stat::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 12%;
-    bottom: 12%;
-    width: 1px;
-    background: var(--divider);
-  }
-  .label {
-    font-size: 0.7rem;
-    font-weight: 650;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+  dt {
+    font-size: 0.87rem;
     color: var(--muted);
   }
-  .value {
-    font-size: 1.65rem;
+  dd {
+    margin: 0;
+    font-size: 1.15rem;
     font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
   }
-  .value small {
-    font-size: 0.86rem;
-    color: var(--muted);
-    margin-left: 1px;
-    font-weight: 600;
+
+  .cycle {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr) 1.6rem;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 5px 0;
+    border-radius: 8px;
+    text-align: left;
   }
-  .meta {
-    font-size: 0.74rem;
+  .cycle:hover {
+    background: var(--surface);
+  }
+  .date {
+    font-size: 0.9rem;
     color: var(--muted);
+  }
+  .total {
+    font-weight: 700;
+    text-align: right;
+  }
+  .track {
+    display: flex;
+    gap: 2px;
+    height: 26px;
+  }
+  .track .bleed {
+    display: grid;
+    place-items: center;
+    border-radius: 4px 0 0 4px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.87rem;
+    font-weight: 700;
+  }
+  .track .rest {
+    border-radius: 0 4px 4px 0;
+    background: var(--mark-dim);
+  }
+  .ongoing .date {
+    color: var(--fg);
+    font-weight: 700;
+  }
+  .ongoing .rest {
+    background: var(--mark);
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.1rem;
+    margin: 0.8rem 0 0;
+    font-size: 0.87rem;
+    color: var(--muted);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .key i {
+    width: 13px;
+    height: 13px;
+    border-radius: 4px;
+    background: var(--mark-dim);
+  }
+  .key .bleed {
+    background: var(--accent);
+  }
+  .key .now {
+    background: var(--mark);
+  }
+
+  .when .section-label {
+    margin-bottom: 0.15rem;
+  }
+  .readout {
+    margin: 0 0 0.9rem;
+    color: var(--muted);
+  }
+  .matrix {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 0.7rem;
+    align-items: center;
+  }
+  .name {
+    font-size: 0.9rem;
+  }
+  .cells {
+    display: grid;
+    gap: 2px;
+    padding: 2px 0;
+    touch-action: pan-y;
+  }
+  .cells i {
+    height: 28px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent-ink) var(--n), var(--surface));
+  }
+  .cells i.on {
+    box-shadow: 0 0 0 2px var(--fg);
+  }
+  .axis {
+    position: relative;
+    height: 1.4rem;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  .axis span {
+    position: absolute;
+  }
+  .axis span:nth-child(2) {
+    translate: -50%;
+  }
+  .axis .last {
+    right: 0;
   }
 
   .empty {
-    text-align: center;
-    padding: 2.25rem 1rem;
-  }
-  .empty h3 {
-    margin: 0 0 0.35rem;
-    font-size: 1.05rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 70%;
   }
   .empty p {
-    margin: 0 auto 1.25rem;
-    max-width: 310px;
-    font-size: 0.9rem;
+    margin: 0 0 0.5rem;
+    max-width: 24rem;
     color: var(--muted);
   }
-  .empty-actions {
-    display: flex;
-    justify-content: center;
-    gap: 0.55rem;
-    flex-wrap: wrap;
-  }
-  .pill {
+  .empty .primary {
+    height: 50px;
+    padding: 0 1.6rem;
     border-radius: 999px;
-    padding: 0.6rem 1.25rem;
-    font-size: 0.9rem;
   }
-
-  .block {
-    display: flex;
-    flex-direction: column;
-  }
-  .block-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .meta-right {
-    font-size: 0.76rem;
-    color: var(--muted);
-    margin-right: 0.25rem;
-  }
-
-  .chart-card {
-    padding: 1.1rem 1rem 0.95rem;
-  }
-  .bars-wrap {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    gap: 0.45rem;
-    height: 150px;
-    padding-top: 1.35rem;
-  }
-  .avg-line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    border-top: 1px dashed color-mix(in srgb, var(--accent) 48%, transparent);
-    pointer-events: none;
-  }
-  .bar-col {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.28rem;
-  }
-  .bar-val {
-    font-size: 0.72rem;
-    font-weight: 650;
-  }
-  .bar-track {
-    flex: 1;
-    width: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-  }
-  .bar {
-    width: min(26px, 72%);
-    background: var(--accent);
-    border-radius: 6px 6px 3px 3px;
-    opacity: 0.88;
-  }
-  .bar-label {
-    font-size: 0.67rem;
-    color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-  }
-
-  .sym-card {
-    padding: 1rem 1.05rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.68rem;
-  }
-  .sym-row {
-    display: grid;
-    grid-template-columns: 112px 1fr 24px;
-    align-items: center;
-    gap: 0.65rem;
-    font-size: 0.86rem;
-  }
-  .sym-track {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--surface-strong);
-    overflow: hidden;
-  }
-  .sym-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: var(--accent);
-  }
-  .sym-count {
-    text-align: right;
-    font-weight: 650;
-    color: var(--muted);
-    font-size: 0.82rem;
-  }
-
-  .hist-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.88rem 1rem;
-    border-radius: 0;
-    text-align: left;
-  }
-  .hist-row:hover {
-    background: var(--surface-strong);
-  }
-  .hist-main strong {
-    display: block;
-    font-size: 0.92rem;
+  .empty .text {
+    padding: 0.5rem 0;
+    color: var(--accent-ink);
     font-weight: 600;
   }
-  .sub {
-    font-size: 0.78rem;
-    color: var(--muted);
-  }
-  .hist-end {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: var(--muted);
-  }
-  .badge {
-    font-size: 0.76rem;
-    font-weight: 650;
-    padding: 0.22rem 0.56rem;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .badge.muted {
-    background: var(--surface-strong);
-    color: var(--muted);
+
+  @media (min-width: 820px) {
+    .insights {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 3rem;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+    dl {
+      gap: 2rem;
+      margin: 0;
+    }
   }
 </style>

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { isWeb } from '../platform/platform'
 import { addDays, todayIso } from './dates'
+import { MOCK, initialScenario, mockData, type Scenario } from './mock'
 import { computeCycleStats } from './predictions'
 import {
   DEFAULT_CYCLE_SETTINGS,
@@ -64,11 +65,21 @@ function loadFromLocalStorage(): CrimsonData {
   }
 }
 
-export const cycleData = $state<CrimsonData>(loadFromLocalStorage())
+export const cycleData = $state<CrimsonData>(MOCK ? mockData(initialScenario()) : loadFromLocalStorage())
+
+export const mock = $state({ scenario: initialScenario() })
+
+/** Swap in a different made-up history, to look at the UI in another state. */
+export function loadScenario(scenario: Scenario) {
+  mock.scenario = scenario
+  cycleData.logs = mockData(scenario).logs
+  persistNow()
+}
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 function persistNow() {
+  if (MOCK) return
   const json = JSON.stringify(cycleData)
   try {
     localStorage.setItem(STORAGE_KEY, json)
@@ -83,6 +94,7 @@ function persistNow() {
 }
 
 function schedulePersist() {
+  if (MOCK) return
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(cycleData))
   } catch {
@@ -98,7 +110,7 @@ function schedulePersist() {
 
 /** Hydrate from Tauri's app_data_dir JSON file when available (first launch after reinstall/sync). */
 export async function hydrateFromBackend() {
-  if (isWeb) return
+  if (MOCK || isWeb) return
   try {
     const json = await invoke<string | null>('load_data')
     if (!json) {
@@ -222,41 +234,6 @@ export function importJson(text: string): { ok: true; days: number } | { ok: fal
 export function clearAllData() {
   cycleData.logs = {}
   cycleData.settings = { ...DEFAULT_CYCLE_SETTINGS }
-  persistNow()
-}
-
-export function loadSampleData() {
-  const today = todayIso()
-  const starts = [
-    addDays(today, -12),
-    addDays(today, -40),
-    addDays(today, -69),
-    addDays(today, -96),
-  ]
-  const flows: FlowLevel[] = ['medium', 'heavy', 'medium', 'light', 'light']
-  const next: Record<string, DayLog> = {}
-  for (let c = 0; c < starts.length; c++) {
-    const s = starts[c]
-    for (let i = 0; i < 5; i++) {
-      const date = addDays(s, i)
-      next[date] = {
-        date,
-        flow: flows[i],
-        symptoms: i === 0 ? ['cramps', 'fatigue'] : i === 1 ? ['cramps', 'bloating'] : i === 3 ? ['headache'] : [],
-        moods: i === 0 ? ['sensitive'] : i === 1 ? ['low'] : i === 4 ? ['calm'] : [],
-        note: i === 0 && c === 0 ? 'Started in the morning, warm tea helped.' : '',
-      }
-    }
-    const pmsDate = addDays(s, -2)
-    next[pmsDate] = {
-      date: pmsDate,
-      flow: 'none',
-      symptoms: ['cravings', 'bloating'],
-      moods: ['irritable'],
-      note: '',
-    }
-  }
-  cycleData.logs = next
   persistNow()
 }
 

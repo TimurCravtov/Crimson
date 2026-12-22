@@ -90,74 +90,91 @@
 <style>
   .app-shell {
     height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
   .scroll-area {
-    flex: 1;
-    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.35rem 1.25rem 1.75rem;
+    padding: 0.25rem 1.25rem 2rem;
   }
   .container {
     width: 100%;
-    max-width: 600px;
+    max-width: 560px;
+    height: 100%;
     margin: 0 auto;
   }
 
-  /* Native Material 3-inspired bottom navigation bar: slim capsule behind icon only */
   .tabbar {
-    flex-shrink: 0;
     border-top: 1px solid var(--divider);
-    background: color-mix(in srgb, var(--bg) 90%, transparent);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .tab-inner {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    max-width: 600px;
+    max-width: 560px;
     margin: 0 auto;
-    padding: 0.5rem 0.4rem 0.45rem;
   }
   .tab-btn {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 0.22rem;
-    padding: 0.1rem 0;
-    border-radius: 14px;
+    gap: 0.2rem;
+    padding: 0.75rem 0 0.6rem;
     color: var(--muted);
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 550;
   }
-  .tab-btn:active {
-    transform: none;
+  .tab-btn:hover,
+  .tab-btn.active {
+    color: var(--fg);
+  }
+  .tab-btn.active {
+    font-weight: 700;
+  }
+  /* A drop hangs from the edge above the open tab */
+  .tab-btn.active::before {
+    content: '';
+    position: absolute;
+    top: 1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    background: var(--accent-ink);
   }
   .pill {
     display: grid;
-    place-items: center;
-    width: 56px;
-    height: 30px;
-    border-radius: 999px;
-    transition: background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease;
   }
-  .tab-btn:hover .pill {
-    background: color-mix(in srgb, var(--fg) 5%, transparent);
-  }
-  .tab-btn.active {
-    color: var(--fg);
-    font-weight: 650;
-  }
-  .tab-btn.active .pill {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .tab-label {
-    letter-spacing: 0.01em;
+
+  @media (min-width: 820px) {
+    .app-shell {
+      grid-template: auto minmax(0, 1fr) / 104px minmax(0, 1fr);
+    }
+    .app-shell > :global(.shell) {
+      grid-column: 1 / -1;
+    }
+    .scroll-area {
+      grid-area: 2 / 2;
+      padding: 0.5rem 2.5rem 2.5rem 1.5rem;
+    }
+    .container {
+      max-width: 940px;
+    }
+    .tabbar {
+      grid-area: 2 / 1;
+      border: none;
+    }
+    .tab-inner {
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
+      padding-top: 0.5rem;
+    }
+    .tab-btn.active::before {
+      top: 20px;
+      left: 16px;
+      rotate: 135deg;
+    }
   }
 </style>

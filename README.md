@@ -29,7 +29,7 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 - **Today** — Cycle dial showing your current cycle day, phase, countdown to next period, quick start/end period toggle, flow intensity, symptoms, and mood logging.
 - **Calendar** — Monthly calendar showing logged period days (shaded by flow), predicted period days, fertile window, estimated ovulation, and days with symptoms or notes. Tap any date to log or edit.
 - **Insights** — Average cycle and period lengths, cycle regularity range, cycle length chart, top symptoms, and period history.
-- **Themes** — System, Paper, Warm Sepia, Charcoal, Midnight, and AMOLED.
+- **Themes** — System, Ash, Graphite, and Black: neutral grays with a crimson accent.
 - **Backup** — Export and import JSON backups anytime.
 
 ## Quick start
@@ -39,6 +39,10 @@ npm install
 npm run dev:web      # Browser mode (http://127.0.0.1:1431)
 npm run app          # Desktop app via Tauri (dev server on http://127.0.0.1:1430)
 ```
+
+## Mock mode
+
+The app currently runs on made-up data in memory: `MOCK` in `src/lib/cycle/mock.ts`. While it is on, nothing is read from or written to real logs. Switch states in Settings, or open the web version with `?mock=luteal`, `period`, `fertile`, `late` or `empty`.
 
 ## Scripts
 

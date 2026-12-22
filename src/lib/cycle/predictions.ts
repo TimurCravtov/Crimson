@@ -51,6 +51,14 @@ function avg(nums: number[]): number {
   return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length)
 }
 
+export function phaseForDay(day: number, cycle: number, period: number, luteal: number): CyclePhase {
+  const ovulation = cycle - luteal + 1
+  if (day <= period) return 'menstrual'
+  if (day < ovulation - 2) return 'follicular'
+  if (day <= ovulation + 1) return 'ovulation'
+  return 'luteal'
+}
+
 export function computeCycleStats(data: CrimsonData, today = todayIso()): CycleStats {
   const periods = detectPeriods(data)
   const { defaultCycleLength, defaultPeriodLength, lutealLength, showFertileWindow } = data.settings
@@ -159,18 +167,9 @@ export function computeCycleStats(data: CrimsonData, today = todayIso()): CycleS
     }
   }
 
-  // Determine current phase
-  let currentPhase: CyclePhase = 'follicular'
-  const ovuDay = avgCycleLength - lutealLength + 1
-  if (isOnPeriodToday || currentCycleDay <= avgPeriodLength) {
-    currentPhase = 'menstrual'
-  } else if (currentCycleDay >= ovuDay - 2 && currentCycleDay <= ovuDay + 1) {
-    currentPhase = 'ovulation'
-  } else if (currentCycleDay > ovuDay + 1) {
-    currentPhase = 'luteal'
-  } else {
-    currentPhase = 'follicular'
-  }
+  const currentPhase = isOnPeriodToday
+    ? 'menstrual'
+    : phaseForDay(currentCycleDay, avgCycleLength, avgPeriodLength, lutealLength)
 
   const isFertileToday = showFertileWindow && fertileDates.has(today)
 
