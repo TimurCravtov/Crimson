@@ -68,8 +68,8 @@ docker compose --profile https up -d --build`
           <h1>Your cycle, one petal a day</h1>
           <p>Crimson is a private cycle tracker. See where you are today, what is coming, and what your body tends to do.</p>
           <div class="actions">
-            <a class="button" href="#demo">Try the demo</a>
-            <a class="button soft" href={repo}>View on GitHub</a>
+            <a class="button" href={`${repo}/releases/latest`}>Download</a>
+            <a class="button soft" href="#demo">Try the demo</a>
           </div>
         </div>
         <Flower />
@@ -155,8 +155,8 @@ docker compose --profile https up -d --build`
     <footer>
       <p class="brand"><i></i>Crimson</p>
       <p>
-        Crimson is still being built. There are no downloads yet, and the app currently runs on example data. Follow along
-        on <a href={repo}>GitHub</a>.
+        Crimson is free. Download it for Windows from <a href={`${repo}/releases/latest`}>GitHub</a>, or use it in any
+        browser from your own server.
       </p>
       <p>Predicted dates are estimates. Don't rely on them as birth control or medical advice.</p>
     </footer>

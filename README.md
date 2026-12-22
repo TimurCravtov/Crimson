@@ -13,7 +13,7 @@
 
 Track your cycle, flow, symptoms, and mood · predictions stay completely on your device · zero accounts
 <br>**[Website and live demo](https://timurcravtov.github.io/Crimson/)**
-<br>[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Scripts](#scripts) · [Privacy](#privacy)
+<br>[Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Quick start](#quick-start) · [Scripts](#scripts) · [Privacy](#privacy)
 
 </div>
 
@@ -21,6 +21,7 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 
 - [Features](#features)
 - [Screenshots](#screenshots)
+- [Install](#install)
 - [Quick start](#quick-start)
 - [Scripts](#scripts)
 - [Self-hosting](#self-hosting)
@@ -35,7 +36,7 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 - **Calendar export** — Period, fertile window, and ovulation as `M`, `F` and `O :: Crimson`: a one-time `.ics` file, or links that stay up to date with your own server.
 - **Partner** — A tab for inviting a partner to a private page, opened from a QR code. You choose what it shows and see it as they do.
 - **Themes** — System, Ash, Graphite, and Black: neutral grays with a crimson accent.
-- **Backup** — Export and import JSON backups (off while mock mode is on).
+- **Backup** — Export and import JSON backups.
 
 ## Screenshots
 
@@ -52,6 +53,18 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
   <img src="docs/screenshots/insights-dark.png" width="180" alt="Insights, dark theme">
 </p>
 
+## Install
+
+Get the latest version from [Releases](https://github.com/TimurCravtov/Crimson/releases/latest). On Windows, run the `-setup.exe`. Windows may say "Windows protected your PC" because the installer has no paid certificate: choose "More info", then "Run anyway".
+
+Every file has a signed build attestation, so you can check that it was built from this repository:
+
+```bash
+gh attestation verify <file> --repo TimurCravtov/Crimson
+```
+
+How releases are made is in [docs/releasing.md](docs/releasing.md).
+
 ## Quick start
 
 ```bash
@@ -60,9 +73,9 @@ npm run dev:web      # Browser mode (http://127.0.0.1:1431)
 npm run app          # Desktop app via Tauri (dev server on http://127.0.0.1:1430)
 ```
 
-## Mock mode
+## Demo data
 
-The app currently runs on made-up data in memory: `MOCK` in `src/lib/cycle/mock.ts`. While it is on, nothing is read from or written to real logs. Switch states in Settings, or open the web version with `?mock=luteal`, `period`, `fertile`, `late` or `empty`.
+The website's demo and a dev server opened with `?mock=luteal`, `period`, `fertile`, `late` or `empty` run on made-up data in memory (`src/lib/cycle/mock.ts`). Every other build keeps your real log.
 
 ## Website
 
