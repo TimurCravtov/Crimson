@@ -1,0 +1,91 @@
+---
+// The app's cycle dial, drawn large: one petal per day of a 28-day cycle.
+const DAYS = 28
+const step = 360 / DAYS
+const reach = { period: 146, ovulation: 146, fertile: 138, plain: 129 }
+
+const at = (deg: number, r: number) => {
+  const a = ((deg - 90) * Math.PI) / 180
+  return `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`
+}
+const petals = Array.from({ length: DAYS }, (_, i) => {
+  const day = i + 1
+  const kind = day <= 5 ? 'period' : day === 15 ? 'ovulation' : day >= 10 && day <= 16 ? 'fertile' : 'plain'
+  const mid = (day - 0.5) * step
+  const w = step / 2
+  const tip = reach[kind]
+  const d = `M${at(mid, 74)} C${at(mid - w * 1.1, 98)} ${at(mid - w * 1.9, tip)} ${at(mid, tip)} C${at(mid + w * 1.9, tip)} ${at(mid + w * 1.1, 98)} ${at(mid, 74)}Z`
+  return { day, kind, d }
+})
+---
+
+<div class="flower">
+  <svg
+    id="flower"
+    viewBox="-160 -160 320 320"
+    role="slider"
+    tabindex="0"
+    aria-label="Day of the cycle"
+    aria-valuemin="1"
+    aria-valuemax={DAYS}
+    aria-valuenow="22"
+    aria-valuetext="Day 22, period in about 7 days"
+  >
+    <g>{petals.map((p) => <path class={p.kind} data-day={p.day} d={p.d} style={`--i:${p.day}`} />)}</g>
+    <circle r="84"></circle>
+    <text id="day" y="6">22</text>
+    <text id="says" class="small" y="28">Period in about 7 days</text>
+  </svg>
+</div>
+
+<script>
+  const svg = document.querySelector<SVGSVGElement>('#flower')!
+  const petals = [...svg.querySelectorAll<SVGPathElement>('path')]
+  const day = svg.querySelector('#day')!
+  const says = svg.querySelector('#says')!
+
+  const words = (d: number) => {
+    if (d <= 5) return `Day ${d} of your period`
+    if (d === 15) return 'Ovulation, estimated'
+    if (d >= 10 && d <= 16) return 'Fertile window'
+    const left = 29 - d
+    return `Period in about ${left} ${left === 1 ? 'day' : 'days'}`
+  }
+
+  let shown = 22
+  function show(d: number) {
+    shown = d
+    for (const p of petals) p.classList.toggle('on', Number(p.dataset.day) === d)
+    day.textContent = String(d)
+    says.textContent = words(d)
+    svg.setAttribute('aria-valuenow', String(d))
+    svg.setAttribute('aria-valuetext', `Day ${d}, ${words(d)}`)
+  }
+
+  // Run through the cycle once so the page opens alive, and stop as soon as someone takes over.
+  let timer = 0
+  const stop = () => clearInterval(timer)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    timer = window.setInterval(() => {
+      show((shown % petals.length) + 1)
+      if (shown === 22) stop()
+    }, 420)
+  }
+
+  const pick = (e: PointerEvent) => {
+    const p = (e.target as Element).closest<SVGPathElement>('path')
+    if (!p) return
+    stop()
+    show(Number(p.dataset.day))
+  }
+  svg.addEventListener('pointerover', pick)
+  svg.addEventListener('pointerdown', pick)
+  svg.addEventListener('keydown', (e) => {
+    const move = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
+    if (!move) return
+    e.preventDefault()
+    stop()
+    show(((shown - 1 + move + petals.length) % petals.length) + 1)
+  })
+  show(shown)
+</script>

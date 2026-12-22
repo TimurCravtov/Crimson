@@ -1,0 +1,16 @@
+{
+  "name": "crimson-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "npm --prefix .. run build:web -- --base=./ --outDir website/public/app --emptyOutDir",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "astro": "^7.5.3"
+  }
+}

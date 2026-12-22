@@ -1,0 +1,5 @@
+node_modules
+dist
+.astro
+# The web app, built by "npm run app"
+public/app

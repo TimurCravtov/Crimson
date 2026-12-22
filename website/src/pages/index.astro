@@ -1,0 +1,188 @@
+---
+import '@fontsource-variable/fraunces/soft.css'
+import '@fontsource-variable/figtree'
+import '../styles/site.css'
+import Flower from '../components/Flower.astro'
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const repo = 'https://github.com/TimurCravtov/Crimson'
+const title = 'Crimson, a private cycle tracker'
+const description =
+  'Crimson shows your cycle as a flower, one petal per day. Your log stays on your device, and sharing runs on your own server.'
+const image = new URL(`${base}/og.jpg`, Astro.site)
+
+const states = [
+  { id: 'luteal', label: 'Before period' },
+  { id: 'period', label: 'On period' },
+  { id: 'fertile', label: 'Fertile' },
+  { id: 'late', label: 'Late' },
+]
+
+// Five weeks of an example calendar. Column 0 is Monday; `span` counts days.
+const weeks = [
+  { days: [30, 1, 2, 3, 4, 5, 6], bars: [{ kind: 'm', from: 1, span: 5 }] },
+  { days: [7, 8, 9, 10, 11, 12, 13], bars: [{ kind: 'f', from: 3, span: 4 }] },
+  { days: [14, 15, 16, 17, 18, 19, 20], bars: [{ kind: 'f', from: 0, span: 3 }, { kind: 'o', from: 1, span: 1 }] },
+  { days: [21, 22, 23, 24, 25, 26, 27], bars: [] },
+  { days: [28, 29, 30, 31, 1, 2, 3], bars: [{ kind: 'm', from: 1, span: 5 }] },
+]
+const commands = `git clone ${repo}.git
+cd Crimson/server
+cp .env.example .env
+# set a password and your domain in .env, then:
+docker compose --profile https up -d --build`
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(`${base}/`, Astro.site)} />
+    <link rel="icon" type="image/png" href={`${base}/favicon.png`} />
+    <meta name="theme-color" content="#f0f0f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1b1b" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(`${base}/`, Astro.site)} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body style={`--logo:url(${base}/logo.png)`}>
+    <header>
+      <a class="brand" href={`${base}/`}><i></i>Crimson</a>
+      <nav>
+        <a href="#demo">Demo</a>
+        <a href="#partner">Partner</a>
+        <a href="#host">Self-host</a>
+        <a href={repo}>GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Your cycle, one petal a day</h1>
+          <p>Crimson is a private cycle tracker. See where you are today, what is coming, and what your body tends to do.</p>
+          <div class="actions">
+            <a class="button" href="#demo">Try the demo</a>
+            <a class="button soft" href={repo}>View on GitHub</a>
+          </div>
+        </div>
+        <Flower />
+      </section>
+
+      <section class="demo" id="demo">
+        <div>
+          <h2>This is the real app. Tap around.</h2>
+          <p>Log a day, scroll through the calendar, or open Insights to see which days cramps usually show up.</p>
+          <div class="states" role="group" aria-label="Show the app">
+            {states.map((s, i) => <button data-state={s.id} aria-pressed={i === 0 ? 'true' : 'false'}>{s.label}</button>)}
+          </div>
+          <p class="note">The demo runs on made-up data, and nothing you tap is saved.</p>
+          <a class="button soft" href={`${base}/app/`}>Open it full screen</a>
+        </div>
+        <div class="phone">
+          <iframe src={`${base}/app/?mock=luteal`} title="Crimson demo" loading="lazy"></iframe>
+          <a href={`${base}/app/`} aria-label="Open the demo">
+            <picture>
+              <source srcset={`${base}/shots/today-dark.webp`} media="(prefers-color-scheme: dark)" />
+              <img src={`${base}/shots/today-light.webp`} width="780" height="1688" alt="Crimson's Today screen: the flower, a countdown to the next period and mood faces" loading="lazy" />
+            </picture>
+          </a>
+        </div>
+      </section>
+
+      <section class="calendar">
+        <div>
+          <h2>In your calendar, without spelling it out</h2>
+          <p>
+            Your dates appear as M, F and O next to everything else you plan. Save them once as a file, or add a link that
+            keeps itself up to date.
+          </p>
+        </div>
+        <div class="month" role="img" aria-label="Example month: M on the 1st to 5th, F on the 10th to 16th, O on the 15th, and M again from the 29th">
+          {weeks.map((w, n) => (
+            <div class="week">
+              {w.days.map((d, i) => <span class={(n === 0 && d > 7) || (n === 4 && d < 7) ? 'out' : undefined} style={`grid-column:${i + 1}`}>{d}</span>)}
+              {w.bars.map((b) => (
+                <b class={b.kind} style={`grid-column:${b.from + 1}/span ${b.span}`}>
+                  {b.kind.toUpperCase()}<em> :: Crimson</em>
+                </b>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="partner" id="partner">
+        <picture class="phone">
+          <source srcset={`${base}/shots/partner-dark.webp`} media="(prefers-color-scheme: dark)" />
+          <img src={`${base}/shots/partner-light.webp`} width="780" height="1688" alt="A partner's page: the flower, the next period, and today's mood and symptoms" loading="lazy" />
+        </picture>
+        <div>
+          <h2>Let your partner know, on your terms</h2>
+          <p>They scan a code and get a simple page: where you are in your cycle, and how to be kind about it. No account, no app.</p>
+          <dl>
+            <div><dt>Always there</dt><dd>Cycle day and next period</dd></div>
+            <div><dt>If you turn it on</dt><dd>Fertile window, today's mood, today's symptoms</dd></div>
+            <div><dt>Never shared</dt><dd>Your notes and your flow</dd></div>
+          </dl>
+          <p>Changed your mind? Remove your partner and the link stops working right away.</p>
+        </div>
+      </section>
+
+      <section class="host" id="host">
+        <div>
+          <h2>Your log stays with you</h2>
+          <p>
+            No account and no trackers. Calendar links and partner pages need a server, so you run your own. It only gets the
+            dates and details you switch on.
+          </p>
+          <p>It is one small Go program in a Docker container, with https set up for you.</p>
+          <a class="button" href={`${repo}/blob/main/server/README.md`}>Read the setup guide</a>
+        </div>
+        <div class="code">
+          <button id="copy">Copy</button>
+          <pre tabindex="0"><code>{commands}</code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p class="brand"><i></i>Crimson</p>
+      <p>
+        Crimson is still being built. There are no downloads yet, and the app currently runs on example data. Follow along
+        on <a href={repo}>GitHub</a>.
+      </p>
+      <p>Predicted dates are estimates. Don't rely on them as birth control or medical advice.</p>
+    </footer>
+
+    <script>
+      const frame = document.querySelector('iframe')!
+      const states = [...document.querySelectorAll<HTMLButtonElement>('[data-state]')]
+      for (const button of states) {
+        button.addEventListener('click', () => {
+          for (const b of states) b.setAttribute('aria-pressed', String(b === button))
+          // replace() keeps the demo's states out of the browser's Back history.
+          frame.contentWindow!.location.replace(new URL(`?mock=${button.dataset.state}`, frame.src).href)
+        })
+      }
+      const copy = document.querySelector<HTMLButtonElement>('#copy')!
+      copy.addEventListener('click', async () => {
+        const code = document.querySelector('pre code')!
+        try {
+          await navigator.clipboard.writeText(code.textContent!)
+          copy.textContent = 'Copied'
+        } catch {
+          getSelection()!.selectAllChildren(code)
+          copy.textContent = 'Selected'
+        }
+        setTimeout(() => (copy.textContent = 'Copy'), 2000)
+      })
+    </script>
+  </body>
+</html>
