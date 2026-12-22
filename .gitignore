@@ -31,6 +31,10 @@ src-tauri/gen/schemas
 # Local secrets
 .env
 .env.*
+!.env.example
 
 # Built installers and APKs
 /release/
+
+# Local run of the server
+/server/data
