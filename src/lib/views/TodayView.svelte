@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { addDays, diffDays, formatRelativeDays, formatShortDate, fromIso, todayIso } from '../cycle/dates'
-  import { phaseForDay, phaseMeta } from '../cycle/predictions'
+  import { addDays, formatRelativeDays, formatShortDate, fromIso, todayIso } from '../cycle/dates'
+  import { dialDays, upcomingDates } from '../cycle/dial'
+  import { phaseMeta } from '../cycle/predictions'
   import { cycleData, loadScenario, setFlow, toggleMood, togglePeriodToday, useStats } from '../cycle/store.svelte'
   import { MOOD_OPTIONS, SYMPTOM_OPTIONS, isPeriodFlow } from '../cycle/types'
-  import CycleDial, { type DialDay } from '../ui/CycleDial.svelte'
+  import CycleDial from '../ui/CycleDial.svelte'
   import FlowPicker from '../ui/FlowPicker.svelte'
   import MoodFace from '../ui/MoodFace.svelte'
   import Icon from '../ui/Icon.svelte'
+  import Upcoming from '../ui/Upcoming.svelte'
 
   let { onOpenDay, onOpenCalendar }: { onOpenDay: (date: string) => void; onOpenCalendar: () => void } = $props()
 
@@ -18,29 +20,17 @@
   const loggedToday = $derived(isPeriodFlow(todayLog.flow))
 
   const cycleStart = $derived(stats.periods[0]?.start ?? null)
-  const ovuDay = $derived(stats.avgCycleLength - luteal + 1)
   let selected = $state<number | null>(null)
 
-  const days = $derived.by((): DialDay[] => {
-    const count = Math.max(stats.avgCycleLength, stats.currentCycleDay ?? 0)
-    const periodDays = Math.max(stats.avgPeriodLength, stats.periodDayToday ?? 0)
-    return Array.from({ length: count }, (_, i) => {
-      const day = i + 1
-      const phase = phaseForDay(day, stats.avgCycleLength, periodDays, luteal)
-      const kind = !stats.hasHistory
-        ? 'plain'
-        : day > stats.avgCycleLength
-          ? 'late'
-          : phase === 'menstrual'
-            ? 'period'
-            : showFertile && day === ovuDay
-              ? 'ovulation'
-              : showFertile && day >= ovuDay - 5 && day <= ovuDay + 1
-                ? 'fertile'
-                : 'plain'
-      return { day, phase, kind, label: phaseMeta(phase).label }
-    })
-  })
+  const days = $derived(
+    dialDays({
+      cycle: stats.avgCycleLength,
+      period: Math.max(stats.avgPeriodLength, stats.periodDayToday ?? 0),
+      current: stats.currentCycleDay ?? 0,
+      luteal: showFertile ? luteal : null,
+      known: stats.hasHistory,
+    }),
+  )
 
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -55,7 +45,7 @@
       return {
         value: String(selected),
         unit: 'cycle day',
-        title: day.kind === 'late' ? 'Period late' : phaseMeta(day.phase).label,
+        title: day.kind === 'late' ? 'Period late' : day.label,
         text: `${formatShortDate(date)}, ${formatRelativeDays(date).toLowerCase()}`,
       }
     }
@@ -80,22 +70,17 @@
     }
   })
 
-  const upcoming = $derived.by(() => {
-    if (!stats.nextPeriodStart) return []
-    // Once this cycle's ovulation has passed, look at the next one.
-    const passed = stats.ovulationDate !== null && stats.ovulationDate < today
-    const ovulation = passed ? addDays(stats.ovulationDate!, stats.avgCycleLength) : stats.ovulationDate!
-    const items = [
-      { name: 'Period', date: stats.nextPeriodStart, note: `about ${plural(stats.avgPeriodLength, 'day')}`, kind: 'period' },
-    ]
-    if (showFertile) {
-      items.push(
-        { name: 'Fertile window', date: addDays(ovulation, -5), note: '7 days', kind: 'fertile' },
-        { name: 'Ovulation', date: ovulation, note: 'estimate', kind: 'ovulation' },
-      )
-    }
-    return items.sort((a, b) => a.date.localeCompare(b.date))
-  })
+  const upcoming = $derived(
+    stats.nextPeriodStart
+      ? upcomingDates({
+          today,
+          nextPeriod: stats.nextPeriodStart,
+          period: stats.avgPeriodLength,
+          cycle: stats.avgCycleLength,
+          luteal: showFertile ? luteal : null,
+        })
+      : [],
+  )
 
   const symptoms = $derived(todayLog.symptoms.map((id) => SYMPTOM_OPTIONS.find((o) => o.id === id)?.label ?? id))
   const note = $derived(todayLog.note.trim())
@@ -157,18 +142,7 @@
     {#if upcoming.length}
       <section>
         <h2 class="section-label">Coming up</h2>
-        <ul class="group upcoming">
-          {#each upcoming as item (item.name)}
-            <li>
-              <i class={['mark', item.kind]}></i>
-              <span class="what"><strong>{item.name}</strong><span>{item.note}</span></span>
-              <span class="when">
-                <strong>{formatShortDate(item.date)}</strong>
-                <span>{diffDays(today, item.date) < 0 ? (item.kind === 'period' ? 'late' : 'now') : formatRelativeDays(item.date).toLowerCase()}</span>
-              </span>
-            </li>
-          {/each}
-        </ul>
+        <Upcoming items={upcoming} {today} />
       </section>
     {/if}
 
@@ -258,46 +232,6 @@
     align-content: center;
     gap: 2rem;
     min-width: 0;
-  }
-  .upcoming {
-    margin: 0;
-    list-style: none;
-  }
-  .upcoming li {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.7rem 0;
-  }
-  .what,
-  .when {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.35;
-  }
-  .when {
-    margin-left: auto;
-    text-align: right;
-  }
-  .what span,
-  .when span {
-    font-size: 0.87rem;
-    color: var(--muted);
-  }
-  /* The same drop, filled the way each kind of day is drawn on the dial */
-  .mark {
-    width: 16px;
-    height: 16px;
-    margin: 0 2px;
-    border-radius: 0 50% 50% 50%;
-    rotate: 45deg;
-    background: var(--blush);
-  }
-  .mark.period {
-    background: var(--accent);
-  }
-  .mark.ovulation {
-    background: var(--blush-strong);
   }
   .moods {
     display: grid;
