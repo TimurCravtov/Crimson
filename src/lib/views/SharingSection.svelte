@@ -29,7 +29,7 @@
   let { flash }: { flash: (message: string) => void } = $props()
 
   let open = $state<'calendar' | 'partner' | 'preview' | 'server' | null>(null)
-  let address = $state(isWeb && !import.meta.env.DEV ? location.origin : '')
+  let address = $state(isWeb && !import.meta.env.DEV && location.pathname === '/' ? location.origin : '')
   let password = $state('')
   let removing = $state(false)
   let busy = $state(false)
