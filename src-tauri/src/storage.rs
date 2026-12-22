@@ -1,6 +1,8 @@
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
+use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
 
 fn data_file(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -27,12 +29,16 @@ pub fn save_data(app: AppHandle, json: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Write to where the person chose to save. On Android that is a content:// link, not a file path.
 #[tauri::command]
-pub fn export_backup(path: String, json: String) -> Result<(), String> {
-    fs::write(path, json).map_err(|e| e.to_string())
+pub fn export_backup(app: AppHandle, path: FilePath, json: String) -> Result<(), String> {
+    let mut options = OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    let mut file = app.fs().open(path, options).map_err(|e| e.to_string())?;
+    file.write_all(json.as_bytes()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn import_backup(path: String) -> Result<String, String> {
-    fs::read_to_string(path).map_err(|e| e.to_string())
+pub fn import_backup(app: AppHandle, path: FilePath) -> Result<String, String> {
+    app.fs().read_to_string(path).map_err(|e| e.to_string())
 }
