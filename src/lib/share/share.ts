@@ -23,12 +23,13 @@ export interface PartnerShare {
 
 export interface SharePrefs {
   calendar: Record<EventKind, boolean>
-  partner: { on: boolean; name: string; fertile: boolean; moods: boolean; symptoms: boolean }
+  /** `invited` stays true while sharing is paused, because the link is still out there. */
+  partner: { on: boolean; invited: boolean; name: string; fertile: boolean; moods: boolean; symptoms: boolean }
 }
 
 export const DEFAULT_PREFS: SharePrefs = {
   calendar: { period: true, fertile: true, ovulation: true },
-  partner: { on: false, name: '', fertile: false, moods: false, symptoms: false },
+  partner: { on: false, invited: false, name: '', fertile: false, moods: false, symptoms: false },
 }
 
 const CYCLES_AHEAD = 6

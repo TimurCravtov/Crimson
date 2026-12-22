@@ -114,6 +114,14 @@ export async function replaceLink(which: 'calendar' | 'partner') {
   saveSharing()
 }
 
+/** Kill the link first: once that worked, nobody can look any more, whatever happens to the upload after it. */
+export async function removePartner() {
+  await replaceLink('partner')
+  sharing.prefs.partner = { ...DEFAULT_PREFS.partner, name: sharing.prefs.partner.name }
+  saveSharing()
+  await upload()
+}
+
 export function currentShare() {
   const stats = useStats()
   return {

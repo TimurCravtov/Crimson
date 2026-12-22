@@ -12,6 +12,7 @@
     disconnect,
     forget,
     partnerLink,
+    removePartner,
     replaceLink,
     saveSharing,
     sharing,
@@ -19,6 +20,7 @@
     upload,
   } from '../share/server.svelte'
   import { calendarEvents, partnerShare, type EventKind } from '../share/share'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
   import Icon from '../ui/Icon.svelte'
   import LinkField from '../ui/LinkField.svelte'
   import Sheet from '../ui/Sheet.svelte'
@@ -29,6 +31,7 @@
   let open = $state<'calendar' | 'partner' | 'preview' | 'server' | null>(null)
   let address = $state(isWeb && !import.meta.env.DEV ? location.origin : '')
   let password = $state('')
+  let removing = $state(false)
   let busy = $state(false)
   let problem = $state<string | null>(null)
 
@@ -124,7 +127,11 @@
     <Sheet
       title={{ calendar: 'Calendar', partner: 'Partner', preview: 'Preview', server: 'Your server' }[open]}
       subtitle={open === 'preview' ? 'What your partner sees' : undefined}
-      onClose={() => show(open === 'preview' ? 'partner' : null)}
+      onClose={() => {
+        // Escape reaches the sheet as well as the question on top of it.
+        if (removing) removing = false
+        else show(open === 'preview' ? 'partner' : null)
+      }}
     >
       <div class="sheet">
         {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
@@ -165,7 +172,10 @@
         {:else if open === 'partner'}
           {#if link}
             <div class="group">
-              {@render toggle('Share with a partner', 'Cycle day and period dates', prefs.partner.on, (on) => (prefs.partner.on = on))}
+              {@render toggle('Share with a partner', 'Cycle day and period dates', prefs.partner.on, (on) => {
+                prefs.partner.on = on
+                if (on) prefs.partner.invited = true
+              })}
               {#if prefs.partner.on}
                 {@render toggle('Fertile window', '', prefs.partner.fertile, (on) => (prefs.partner.fertile = on))}
                 {@render toggle("Today's mood", '', prefs.partner.moods, (on) => (prefs.partner.moods = on))}
@@ -189,6 +199,9 @@
               <button class="text" disabled={busy} onclick={() => attempt(() => replaceLink('partner'), 'Old partner link stopped working')}>
                 Replace the link
               </button>
+            {/if}
+            {#if prefs.partner.on || prefs.partner.invited}
+              <button class="danger wide" disabled={busy} onclick={() => (removing = true)}>Remove partner</button>
             {/if}
           {:else}
             {@render needsServer('Your partner gets a private page with the dates you choose. It lives on your own Crimson server.')}
@@ -227,6 +240,20 @@
       </div>
     </Sheet>
   {/key}
+{/if}
+
+{#if removing}
+  <ConfirmDialog
+    title="Remove partner?"
+    message="Their link and QR code stop working right away, for everyone who has them. You can invite someone again with a new link."
+    confirmLabel="Remove"
+    danger={true}
+    onConfirm={() => {
+      removing = false
+      attempt(removePartner, 'Partner removed')
+    }}
+    onCancel={() => (removing = false)}
+  />
 {/if}
 
 <style>
@@ -292,6 +319,9 @@
     height: 50px;
     border-radius: 999px;
     font-weight: 650;
+  }
+  .danger.wide {
+    background: var(--surface);
   }
   .text {
     justify-self: center;

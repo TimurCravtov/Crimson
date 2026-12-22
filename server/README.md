@@ -28,7 +28,7 @@ Then open Crimson, go to Settings, Your server, and enter the address and the pa
 
 - The dates for the calendar, and what is switched on for the partner: cycle dates, and today's mood or symptoms if chosen.
   The server can read these. Notes, flow and the full log are never sent.
-- Links and keys only as hashes. "Replace the link" makes the old one stop working at once.
+- Links and keys only as hashes. "Replace the link" and "Remove partner" make the old one stop working at once.
 - "Disconnect and delete" removes everything of that app from the server.
 
 Logs made in the web app stay in that browser. The server does not back them up or sync them between devices.
