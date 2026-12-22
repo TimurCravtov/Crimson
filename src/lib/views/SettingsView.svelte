@@ -1,6 +1,6 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core'
-  import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
+  import { open as openDialog } from '@tauri-apps/plugin-dialog'
   import {
     clearAllData,
     cycleData,
@@ -11,10 +11,13 @@
     updateCycleSettings,
   } from '../cycle/store.svelte'
   import { MOCK, SCENARIOS } from '../cycle/mock'
+  import { todayIso } from '../cycle/dates'
+  import { saveTextFile } from '../platform/files'
   import { isWeb } from '../platform/platform'
   import { THEMES, settings } from '../settings/settings.svelte'
   import ConfirmDialog from '../ui/ConfirmDialog.svelte'
   import Icon from '../ui/Icon.svelte'
+  import SharingSection from './SharingSection.svelte'
 
   let statusMsg = $state<string | null>(null)
   let confirmClear = $state(false)
@@ -34,27 +37,10 @@
 
   async function handleExport() {
     if (MOCK) return flash('Mock mode: no file was saved')
-    const json = exportJson()
-    const fileName = `crimson-backup-${new Date().toISOString().slice(0, 10)}.json`
-    if (isWeb) {
-      const blob = new Blob([json], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = fileName
-      a.click()
-      URL.revokeObjectURL(url)
-      flash('Backup downloaded')
-      return
-    }
     try {
-      const dest = await saveDialog({
-        defaultPath: fileName,
-        filters: [{ name: 'JSON backup', extensions: ['json'] }],
-      })
-      if (!dest) return
-      await invoke('export_backup', { path: dest, json })
-      flash('Backup saved')
+      const name = `crimson-backup-${todayIso()}.json`
+      const kind = { name: 'JSON backup', extension: 'json', mime: 'application/json' }
+      if (await saveTextFile(name, exportJson(), kind)) flash('Backup saved')
     } catch (e) {
       flash(`Export failed: ${String(e)}`)
     }
@@ -224,6 +210,8 @@
     </div>
   </section>
 
+  <SharingSection {flash} />
+
   <section class="block">
     <h2 class="section-label">Data and privacy</h2>
     <div class="group">
@@ -246,7 +234,7 @@
     </div>
     <p class="privacy-note">
       <Icon name="shield" size={14} />
-      Stored locally on this device. No account or cloud sync.
+      Your log stays on this device. No account needed.
     </p>
     <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={onFilePicked} />
   </section>
@@ -282,7 +270,7 @@
   }
   .toast {
     position: fixed;
-    z-index: 50;
+    z-index: 120;
     left: 50%;
     bottom: calc(92px + env(safe-area-inset-bottom));
     translate: -50%;
@@ -455,9 +443,9 @@
     .about {
       grid-column: 1 / -1;
     }
-    /* Cycle defaults is the tall one; the other two stack beside it. */
+    /* Cycle defaults is the tall one; the others stack beside it. */
     .mock + .block {
-      grid-row: span 2;
+      grid-row: span 3;
     }
     .toast {
       bottom: 28px;

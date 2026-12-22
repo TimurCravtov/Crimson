@@ -4,12 +4,14 @@
   import { onMount } from 'svelte'
   import { hydrateFromBackend } from './lib/cycle/store.svelte'
   import { isMobile } from './lib/platform/platform'
+  import { partnerTokenInUrl, sharing, currentShare, upload } from './lib/share/server.svelte'
   import { applySettings } from './lib/settings/settings.svelte'
   import Icon, { type IconName } from './lib/ui/Icon.svelte'
   import TitleBar from './lib/ui/TitleBar.svelte'
   import CalendarView from './lib/views/CalendarView.svelte'
   import DayLogSheet from './lib/views/DayLogSheet.svelte'
   import InsightsView from './lib/views/InsightsView.svelte'
+  import PartnerPage from './lib/views/PartnerPage.svelte'
   import SettingsView from './lib/views/SettingsView.svelte'
   import TodayView from './lib/views/TodayView.svelte'
 
@@ -28,6 +30,25 @@
     applySettings()
   })
 
+  // A partner link opens this same app as a read-only page.
+  let partnerToken = $state(partnerTokenInUrl())
+
+  // Keep the server up to date with every change, once typing or tapping pauses.
+  let uploaded = ''
+  $effect(() => {
+    if (partnerToken || !sharing.connection) return
+    const next = sharing.connection.ownerKey + JSON.stringify(currentShare())
+    if (next === uploaded) return
+    const timer = setTimeout(() => {
+      uploaded = next
+      upload()
+    }, 800)
+    return () => clearTimeout(timer)
+  })
+  const refresh = () => {
+    if (!partnerToken && document.visibilityState === 'visible') upload()
+  }
+
   onMount(() => {
     hydrateFromBackend()
     if (!isMobile) return
@@ -42,6 +63,15 @@
   })
 </script>
 
+<svelte:window onhashchange={() => (partnerToken = partnerTokenInUrl())} ononline={refresh} />
+<svelte:document onvisibilitychange={refresh} />
+
+{#if partnerToken}
+<div class="app-shell guest">
+  <TitleBar />
+  <main class="scroll-area"><div class="container"><PartnerPage token={partnerToken} /></div></main>
+</div>
+{:else}
 <div class="app-shell">
   <TitleBar />
 
@@ -82,6 +112,7 @@
     </div>
   </nav>
 </div>
+{/if}
 
 {#if editingDate}
   <DayLogSheet date={editingDate} onClose={() => (editingDate = null)} />
@@ -161,6 +192,12 @@
     }
     .container {
       max-width: 940px;
+    }
+    .guest .scroll-area {
+      grid-column: 1 / -1;
+    }
+    .guest .container {
+      max-width: 480px;
     }
     .tabbar {
       grid-area: 2 / 1;
