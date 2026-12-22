@@ -10,7 +10,8 @@
   --accent: #860b1e;
   --accent-ink: #860b1e;
   --blush: #f1d3d8;
-  --blush-strong: #dc9ba6;
+  --fertile: #c9dfd0;
+  --ovulation: #e8ae45;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -23,7 +24,8 @@
     --accent: #b3243c;
     --accent-ink: #f58c9b;
     --blush: #4d2a30;
-    --blush-strong: #96505c;
+    --fertile: #2f4a39;
+    --ovulation: #d99c35;
   }
 }
 * {
@@ -191,10 +193,10 @@ section {
   }
 }
 .flower .fertile {
-  fill: var(--blush);
+  fill: var(--fertile);
 }
 .flower .ovulation {
-  fill: var(--blush-strong);
+  fill: var(--ovulation);
 }
 .flower .period {
   fill: var(--accent);
@@ -430,7 +432,7 @@ footer .brand {
   }
 }
 @media (max-width: 480px) {
-  nav a:not([href^='http'], [href='#demo']) {
+  nav a:not([href^='http'], [href='#demo'], [href='#partner']) {
     display: none;
   }
 }
