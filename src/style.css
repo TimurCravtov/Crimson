@@ -288,3 +288,22 @@ input[type='checkbox'][role='switch']:checked::before {
     transition: none !important;
   }
 }
+
+.toast {
+  position: fixed;
+  z-index: 120;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  translate: -50%;
+  padding: 0.7rem 1.2rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (min-width: 820px) {
+  .toast {
+    bottom: 28px;
+  }
+}

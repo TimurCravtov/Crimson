@@ -12,14 +12,16 @@
   import DayLogSheet from './lib/views/DayLogSheet.svelte'
   import InsightsView from './lib/views/InsightsView.svelte'
   import PartnerPage from './lib/views/PartnerPage.svelte'
+  import PartnerTab from './lib/views/PartnerTab.svelte'
   import SettingsView from './lib/views/SettingsView.svelte'
   import TodayView from './lib/views/TodayView.svelte'
 
-  type Tab = 'today' | 'calendar' | 'insights' | 'settings'
+  type Tab = 'today' | 'calendar' | 'insights' | 'partner' | 'settings'
   const TABS: { id: Tab; label: string; icon: IconName }[] = [
     { id: 'today', label: 'Today', icon: 'today' },
     { id: 'calendar', label: 'Calendar', icon: 'calendar' },
     { id: 'insights', label: 'Insights', icon: 'insights' },
+    { id: 'partner', label: 'Partner', icon: 'partner' },
     { id: 'settings', label: 'Settings', icon: 'settings' },
   ]
 
@@ -89,6 +91,8 @@
           onOpenDay={(date) => (editingDate = date)}
           onOpenCalendar={() => (tab = 'calendar')}
         />
+      {:else if tab === 'partner'}
+        <PartnerTab />
       {:else}
         <SettingsView />
       {/if}
@@ -142,7 +146,7 @@
   }
   .tab-inner {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     max-width: 560px;
     margin: 0 auto;
   }

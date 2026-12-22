@@ -26,9 +26,10 @@
   import Sheet from '../ui/Sheet.svelte'
   import PartnerView from './PartnerView.svelte'
 
-  let { flash }: { flash: (message: string) => void } = $props()
+  /** Calendar links and the server live in Settings; the partner controls are a tab of their own (`partner`). */
+  let { flash, partner = false }: { flash: (message: string) => void; partner?: boolean } = $props()
 
-  let open = $state<'calendar' | 'partner' | 'preview' | 'server' | null>(null)
+  let open = $state<'calendar' | 'server' | null>(null)
   let address = $state(isWeb && !import.meta.env.DEV && location.pathname === '/' ? location.origin : '')
   let password = $state('')
   let removing = $state(false)
@@ -78,6 +79,8 @@
     attempt(async () => {
       await connect(address, password)
       password = ''
+      // Back to inviting, which is what they were connecting for.
+      if (partner) show(null)
     }, 'Connected')
   }
 </script>
@@ -102,40 +105,82 @@
   <button class="primary wide" onclick={() => show('server')}>Connect a server</button>
 {/snippet}
 
-<section>
-  <h2 class="section-label">Calendar and partner</h2>
-  <div class="group">
-    <button class="line" onclick={() => show('calendar')}>
-      <span class="copy"><strong>Calendar</strong><span>Your dates in your calendar app</span></span>
-      <Icon name="chevronRight" size={16} />
-    </button>
-    <button class="line" onclick={() => show('partner')}>
-      <span class="copy">
-        <strong>Partner</strong><span>{link && prefs.partner.on ? 'Sharing is on' : 'Not shared'}</span>
-      </span>
-      <Icon name="chevronRight" size={16} />
-    </button>
-    <button class="line" onclick={() => show('server')}>
-      <span class="copy"><strong>Your server</strong><span>{sync.error ?? host ?? 'Not connected'}</span></span>
-      <Icon name="chevronRight" size={16} />
-    </button>
+{#snippet notes()}
+  {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+  {#if MOCK}<p class="mock">Mock mode is on: only made-up dates are shared.</p>{/if}
+{/snippet}
+
+{#if partner}
+  <div class="page">
+    <div class="sheet">
+      {#if !open}{@render notes()}{/if}
+      {#if link}
+        <div class="group">
+          {@render toggle('Share with a partner', 'Cycle day and period dates', prefs.partner.on, (on) => {
+            prefs.partner.on = on
+            if (on) prefs.partner.invited = true
+          })}
+          {#if prefs.partner.on}
+            {@render toggle('Fertile window', '', prefs.partner.fertile, (on) => (prefs.partner.fertile = on))}
+            {@render toggle("Today's mood", '', prefs.partner.moods, (on) => (prefs.partner.moods = on))}
+            {@render toggle("Today's symptoms", '', prefs.partner.symptoms, (on) => (prefs.partner.symptoms = on))}
+          {/if}
+        </div>
+        {#if prefs.partner.on}
+          <label class="field">
+            Your name on their page
+            <input maxlength="40" placeholder="Optional" bind:value={prefs.partner.name} onchange={saveSharing} />
+          </label>
+          {#if code}
+            <svg class="qr" viewBox="-3 -3 {code.size + 6} {code.size + 6}" role="img" aria-label="QR code of the partner link">
+              <rect x="-3" y="-3" width="100%" height="100%" rx="2.5" />
+              <path d={dots} />
+            </svg>
+          {/if}
+          <div class="group"><LinkField label="Partner link" url={partnerLink(link)} /></div>
+          <p>Your partner scans the code or opens the link. No account needed. Your notes and flow are never shared.</p>
+          <button class="text" disabled={busy} onclick={() => attempt(() => replaceLink('partner'), 'Old partner link stopped working')}>
+            Replace the link
+          </button>
+        {/if}
+        {#if prefs.partner.on || prefs.partner.invited}
+          <button class="danger wide" disabled={busy} onclick={() => (removing = true)}>Remove partner</button>
+        {/if}
+      {:else}
+        {@render needsServer('Your partner gets a private page with the dates you choose. It lives on your own Crimson server.')}
+      {/if}
+    </div>
+    <section class="preview">
+      <h2 class="section-label">{link && prefs.partner.on ? 'What your partner sees' : 'What your partner would see'}</h2>
+      <div class="card">
+        {#if preview}<PartnerView data={preview} />{:else}<p>Log a period first, and their page shows up here.</p>{/if}
+      </div>
+    </section>
   </div>
-</section>
+{:else}
+  <section>
+    <h2 class="section-label">Calendar and server</h2>
+    <div class="group">
+      <button class="line" onclick={() => show('calendar')}>
+        <span class="copy"><strong>Calendar</strong><span>Your dates in your calendar app</span></span>
+        <Icon name="chevronRight" size={16} />
+      </button>
+      <button class="line" onclick={() => show('server')}>
+        <span class="copy"><strong>Your server</strong><span>{sync.error ?? host ?? 'Not connected'}</span></span>
+        <Icon name="chevronRight" size={16} />
+      </button>
+    </div>
+  </section>
+{/if}
 
 {#if open}
   {#key open}
     <Sheet
-      title={{ calendar: 'Calendar', partner: 'Partner', preview: 'Preview', server: 'Your server' }[open]}
-      subtitle={open === 'preview' ? 'What your partner sees' : undefined}
-      onClose={() => {
-        // Escape reaches the sheet as well as the question on top of it.
-        if (removing) removing = false
-        else show(open === 'preview' ? 'partner' : null)
-      }}
+      title={{ calendar: 'Calendar', server: 'Your server' }[open]}
+      onClose={() => show(null)}
     >
       <div class="sheet">
-        {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-        {#if MOCK && open !== 'preview'}<p class="mock">Mock mode is on: only made-up dates are shared.</p>{/if}
+        {@render notes()}
 
         {#if open === 'calendar'}
           <section>
@@ -169,46 +214,6 @@
             <p>Works without a server. Save it again when your dates change.</p>
             <button class="tonal wide" disabled={busy} onclick={saveFile}>Save calendar file</button>
           </section>
-        {:else if open === 'partner'}
-          {#if link}
-            <div class="group">
-              {@render toggle('Share with a partner', 'Cycle day and period dates', prefs.partner.on, (on) => {
-                prefs.partner.on = on
-                if (on) prefs.partner.invited = true
-              })}
-              {#if prefs.partner.on}
-                {@render toggle('Fertile window', '', prefs.partner.fertile, (on) => (prefs.partner.fertile = on))}
-                {@render toggle("Today's mood", '', prefs.partner.moods, (on) => (prefs.partner.moods = on))}
-                {@render toggle("Today's symptoms", '', prefs.partner.symptoms, (on) => (prefs.partner.symptoms = on))}
-              {/if}
-            </div>
-            {#if prefs.partner.on}
-              <label class="field">
-                Your name on their page
-                <input maxlength="40" placeholder="Optional" bind:value={prefs.partner.name} onchange={saveSharing} />
-              </label>
-              {#if code}
-                <svg class="qr" viewBox="-3 -3 {code.size + 6} {code.size + 6}" role="img" aria-label="QR code of the partner link">
-                  <rect x="-3" y="-3" width="100%" height="100%" rx="2.5" />
-                  <path d={dots} />
-                </svg>
-              {/if}
-              <div class="group"><LinkField label="Partner link" url={partnerLink(link)} /></div>
-              <p>Your partner scans the code or opens the link. No account needed. Your notes and flow are never shared.</p>
-              <button class="tonal wide" onclick={() => show('preview')}>See what your partner sees</button>
-              <button class="text" disabled={busy} onclick={() => attempt(() => replaceLink('partner'), 'Old partner link stopped working')}>
-                Replace the link
-              </button>
-            {/if}
-            {#if prefs.partner.on || prefs.partner.invited}
-              <button class="danger wide" disabled={busy} onclick={() => (removing = true)}>Remove partner</button>
-            {/if}
-          {:else}
-            {@render needsServer('Your partner gets a private page with the dates you choose. It lives on your own Crimson server.')}
-            <button class="tonal wide" onclick={() => show('preview')}>See an example</button>
-          {/if}
-        {:else if open === 'preview'}
-          {#if preview}<PartnerView data={preview} />{:else}<p>Log a period first.</p>{/if}
         {:else if link}
           <div class="group">
             <div class="line"><span class="copy"><strong>{host}</strong>
@@ -257,6 +262,24 @@
 {/if}
 
 <style>
+  .page {
+    display: grid;
+    gap: 2rem;
+  }
+  .page > .sheet {
+    align-content: start;
+  }
+  .card {
+    padding: 1.4rem 1.2rem;
+    border-radius: 28px;
+    border: 1.5px solid var(--surface-strong);
+  }
+  @media (min-width: 820px) {
+    .page {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 2.5rem;
+    }
+  }
   .line {
     display: flex;
     align-items: center;

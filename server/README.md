@@ -22,7 +22,7 @@ Caddy gets the https certificate by itself, and needs ports 80 and 443.
 **Already have a reverse proxy?** Leave out `--profile https` and point the proxy at `127.0.0.1:8080` (`CRIMSON_PORT`
 changes the port). Turn off its access log for `/cal/`, because calendar links carry their secret in the address.
 
-Then open Crimson, go to Settings, Your server, and enter the address and the password.
+Then open Crimson, go to Settings, Your server (or the Partner tab), and enter the address and the password.
 
 ## What it stores
 

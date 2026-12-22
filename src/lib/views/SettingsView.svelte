@@ -268,19 +268,6 @@
   .page-title {
     padding-top: 0.4rem;
   }
-  .toast {
-    position: fixed;
-    z-index: 120;
-    left: 50%;
-    bottom: calc(92px + env(safe-area-inset-bottom));
-    translate: -50%;
-    padding: 0.7rem 1.2rem;
-    border-radius: 999px;
-    background: var(--fg);
-    color: var(--bg);
-    font-weight: 600;
-    white-space: nowrap;
-  }
   .row {
     display: flex;
     align-items: center;
@@ -446,9 +433,6 @@
     /* Cycle defaults is the tall one; the others stack beside it. */
     .mock + .block {
       grid-row: span 3;
-    }
-    .toast {
-      bottom: 28px;
     }
   }
 </style>
