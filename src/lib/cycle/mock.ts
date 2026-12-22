@@ -8,8 +8,12 @@ import {
   type SymptomId,
 } from './types'
 
-/** While true the app runs on made-up data in memory and never reads or writes real logs. */
-export const MOCK = true
+/**
+ * While true the app runs on made-up data in memory and never reads or writes real logs: in the website's demo
+ * (`vite --mode demo`), and on a dev server opened with `?mock=...`. Never in a real build.
+ */
+export const MOCK =
+  import.meta.env.MODE === 'demo' || (import.meta.env.DEV && new URLSearchParams(location.search).has('mock'))
 
 export type Scenario = 'luteal' | 'period' | 'fertile' | 'late' | 'empty'
 

@@ -107,7 +107,7 @@
 
 {#snippet notes()}
   {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-  {#if MOCK}<p class="mock">Mock mode is on: only made-up dates are shared.</p>{/if}
+  {#if MOCK}<p class="mock">This is a demo: only made-up dates are shared.</p>{/if}
 {/snippet}
 
 {#if partner}

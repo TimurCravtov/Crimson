@@ -36,7 +36,7 @@
   }
 
   async function handleExport() {
-    if (MOCK) return flash('Mock mode: no file was saved')
+    if (MOCK) return flash('Demo: no file was saved')
     try {
       const name = `crimson-backup-${todayIso()}.json`
       const kind = { name: 'JSON backup', extension: 'json', mime: 'application/json' }
@@ -47,7 +47,7 @@
   }
 
   async function handleImport() {
-    if (MOCK) return flash('Mock mode: import is off')
+    if (MOCK) return flash('Demo: import is off')
     if (isWeb) {
       fileInput?.click()
       return
@@ -85,7 +85,7 @@
 
   {#if MOCK}
     <section class="block mock">
-      <h2 class="section-label">Mock data</h2>
+      <h2 class="section-label">Demo data</h2>
       <p>Everything is made up. Pick a state to preview.</p>
       <div class="states">
         {#each SCENARIOS as s (s.id)}

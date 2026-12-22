@@ -71,6 +71,7 @@ export const mock = $state({ scenario: initialScenario() })
 
 /** Swap in a different made-up history, to look at the UI in another state. */
 export function loadScenario(scenario: Scenario) {
+  if (!MOCK) return
   mock.scenario = scenario
   cycleData.logs = mockData(scenario).logs
   persistNow()

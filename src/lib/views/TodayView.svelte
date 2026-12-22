@@ -2,6 +2,7 @@
   import { addDays, formatRelativeDays, formatShortDate, fromIso, todayIso } from '../cycle/dates'
   import { dialDays, upcomingDates } from '../cycle/dial'
   import { phaseMeta } from '../cycle/predictions'
+  import { MOCK } from '../cycle/mock'
   import { cycleData, loadScenario, setFlow, toggleMood, togglePeriodToday, useStats } from '../cycle/store.svelte'
   import { MOOD_OPTIONS, SYMPTOM_OPTIONS, isPeriodFlow } from '../cycle/types'
   import CycleDial from '../ui/CycleDial.svelte'
@@ -116,7 +117,7 @@
         {/if}
       {/if}
     </div>
-    {#if !stats.hasHistory}
+    {#if MOCK && !stats.hasHistory}
       <button class="text-link" onclick={() => loadScenario('luteal')}>Fill with mock data</button>
     {/if}
   </section>

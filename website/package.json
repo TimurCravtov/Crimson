@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "app": "npm --prefix .. run build:web -- --base=./ --outDir website/public/app --emptyOutDir",
+    "app": "npm --prefix .. run build -- --mode demo --base=./ --outDir website/public/app --emptyOutDir",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview"

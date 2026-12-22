@@ -40,7 +40,7 @@ const TAURI_IN_THE_BROWSER = [
 const version = JSON.parse(readFileSync(resolve('package.json'), 'utf8')).version as string
 
 export default defineConfig(({ mode }) => {
-  const web = mode === 'web'
+  const web = mode === 'web' || mode === 'demo'
   return {
     plugins: [svelte()],
     clearScreen: false,

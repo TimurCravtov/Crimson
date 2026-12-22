@@ -1,5 +1,6 @@
 <script lang="ts">
   import { diffDays, formatFullDate, formatShortDate } from '../cycle/dates'
+  import { MOCK } from '../cycle/mock'
   import { cycleData, loadScenario, useStats } from '../cycle/store.svelte'
   import type { SymptomId } from '../cycle/types'
 
@@ -80,7 +81,7 @@
     <h1 class="page-title">Nothing to compare yet</h1>
     <p>Log two periods and your cycle lengths and symptom patterns show up here.</p>
     <button class="primary" onclick={onOpenCalendar}>Pick past dates</button>
-    <button class="text" onclick={() => loadScenario('luteal')}>Fill with mock data</button>
+    {#if MOCK}<button class="text" onclick={() => loadScenario('luteal')}>Fill with mock data</button>{/if}
   </div>
 {:else}
   <div class="insights">
