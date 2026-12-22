@@ -12,13 +12,14 @@
 [![built with](https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%20%C2%B7%20Svelte-2d2d2d?style=flat-square)](#built-with)
 
 Track your cycle, flow, symptoms, and mood · predictions stay completely on your device · zero accounts
-<br>[Features](#features) · [Quick start](#quick-start) · [Scripts](#scripts) · [Privacy](#privacy)
+<br>[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Scripts](#scripts) · [Privacy](#privacy)
 
 </div>
 
 ## Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Scripts](#scripts)
 - [Privacy](#privacy)
@@ -31,6 +32,21 @@ Track your cycle, flow, symptoms, and mood · predictions stay completely on you
 - **Insights** — Average cycle and period lengths, your recent cycles side by side, and which cycle days each symptom shows up on.
 - **Themes** — System, Ash, Graphite, and Black: neutral grays with a crimson accent.
 - **Backup** — Export and import JSON backups (off while mock mode is on).
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/today-light.png" width="180" alt="Today, light theme">
+  <img src="docs/screenshots/calendar-light.png" width="180" alt="Calendar, light theme">
+  <img src="docs/screenshots/log-light.png" width="180" alt="Day log, light theme">
+  <img src="docs/screenshots/insights-light.png" width="180" alt="Insights, light theme">
+</p>
+<p align="center">
+  <img src="docs/screenshots/today-dark.png" width="180" alt="Today, dark theme">
+  <img src="docs/screenshots/calendar-dark.png" width="180" alt="Calendar, dark theme">
+  <img src="docs/screenshots/log-dark.png" width="180" alt="Day log, dark theme">
+  <img src="docs/screenshots/insights-dark.png" width="180" alt="Insights, dark theme">
+</p>
 
 ## Quick start
 
