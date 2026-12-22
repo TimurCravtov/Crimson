@@ -12,6 +12,7 @@
 [![built with](https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%20%C2%B7%20Svelte-2d2d2d?style=flat-square)](#built-with)
 
 Track your cycle, flow, symptoms, and mood · predictions stay completely on your device · zero accounts
+<br>**[Website and live demo](https://timurcravtov.github.io/Crimson/)**
 <br>[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Scripts](#scripts) · [Privacy](#privacy)
 
 </div>
@@ -62,6 +63,16 @@ npm run app          # Desktop app via Tauri (dev server on http://127.0.0.1:143
 ## Mock mode
 
 The app currently runs on made-up data in memory: `MOCK` in `src/lib/cycle/mock.ts`. While it is on, nothing is read from or written to real logs. Switch states in Settings, or open the web version with `?mock=luteal`, `period`, `fertile`, `late` or `empty`.
+
+## Website
+
+The site lives in `website/` (Astro) and is published to GitHub Pages on every push to `main` that touches it or the app. The web app is its live demo.
+
+```bash
+cd website && npm install
+npm run app          # Build the web app for the demo
+npm run dev          # http://localhost:4321/Crimson
+```
 
 ## Scripts
 
