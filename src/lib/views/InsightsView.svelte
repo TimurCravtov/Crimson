@@ -22,9 +22,9 @@
   const longest = $derived(Math.max(stats.avgCycleLength, ...cycles.map((c) => c.days)))
 
   const title = $derived.by(() => {
-    if (!stats.isCalculated) return 'One cycle in'
+    if (!stats.isCalculated) return 'Your first cycle is under way'
     const spread = Math.ceil((stats.cycleVariation ?? 0) / 2)
-    return spread ? `${stats.avgCycleLength} days, give or take ${spread}` : `${stats.avgCycleLength} days, every time`
+    return spread ? `Your cycle is usually ${stats.avgCycleLength} days, give or take ${spread}` : `Your cycle is ${stats.avgCycleLength} days, every time`
   })
 
   // How often each symptom fell on each day of the cycle.
@@ -149,8 +149,8 @@
             >
               {#each r.perDay as n, i (i)}
                 <i
-                  class={picked?.id === r.id && picked.day === i + 1 ? 'on' : undefined}
-                  style:--n="{n ? 30 + (70 * n) / peak : 0}%"
+                  class={[n && 'hit', picked?.id === r.id && picked.day === i + 1 && 'on']}
+                  style:--n="{n ? 45 + (55 * n) / peak : 0}%"
                 ></i>
               {/each}
             </div>
@@ -221,15 +221,15 @@
   .track .bleed {
     display: grid;
     place-items: center;
-    border-radius: 4px 0 0 4px;
+    border-radius: 999px;
     background: var(--accent);
     color: #fff;
     font-size: 0.87rem;
     font-weight: 700;
   }
   .track .rest {
-    border-radius: 0 4px 4px 0;
-    background: var(--mark-dim);
+    border-radius: 999px;
+    background: var(--surface-strong);
   }
   .ongoing .date {
     color: var(--fg);
@@ -254,8 +254,8 @@
   .key i {
     width: 13px;
     height: 13px;
-    border-radius: 4px;
-    background: var(--mark-dim);
+    border-radius: 50%;
+    background: var(--surface-strong);
   }
   .key .bleed {
     background: var(--accent);
@@ -287,9 +287,23 @@
     touch-action: pan-y;
   }
   .cells i {
+    display: grid;
+    place-items: center;
     height: 28px;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--accent-ink) var(--n), var(--surface));
+    border-radius: 999px;
+  }
+  .cells i::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-strong);
+  }
+  /* More often means a taller, deeper petal */
+  .cells i.hit::before {
+    width: 100%;
+    height: var(--n);
+    background: color-mix(in srgb, var(--accent-ink) var(--n), var(--blush));
   }
   .cells i.on {
     box-shadow: 0 0 0 2px var(--fg);

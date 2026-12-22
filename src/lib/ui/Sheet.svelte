@@ -103,7 +103,7 @@
     position: fixed;
     inset: 0;
     z-index: 90;
-    background: rgb(0 0 0 / 0.6);
+    background: rgb(0 0 0 / 0.4);
   }
   .host {
     position: fixed;
@@ -129,13 +129,13 @@
     overflow: hidden;
     background: var(--bg);
     color: var(--fg);
-    border-radius: 24px;
+    border-radius: 32px;
     box-shadow: var(--shadow);
   }
   .host.mobile .panel {
     max-width: none;
     max-height: 88dvh;
-    border-radius: 28px 28px 0 0;
+    border-radius: 34px 34px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     transition: translate 180ms ease-out;
   }
@@ -166,8 +166,8 @@
   h3 {
     margin: 0;
     font-family: var(--display);
-    font-size: 2rem;
-    font-weight: 600;
+    font-size: 1.75rem;
+    font-weight: 500;
     line-height: 1.05;
   }
   header p {

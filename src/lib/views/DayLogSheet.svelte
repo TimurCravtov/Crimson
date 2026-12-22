@@ -11,6 +11,7 @@
   } from '../cycle/store.svelte'
   import { MOOD_OPTIONS, SYMPTOM_OPTIONS } from '../cycle/types'
   import FlowPicker from '../ui/FlowPicker.svelte'
+  import MoodFace from '../ui/MoodFace.svelte'
   import Sheet from '../ui/Sheet.svelte'
 
   let { date, onClose }: { date: string; onClose: () => void } = $props()
@@ -54,7 +55,7 @@
     </section>
 
     <section>
-      <h4>Mood</h4>
+      <h4>How do you feel?</h4>
       <div class="chips">
         {#each MOOD_OPTIONS as opt (opt.id)}
           <button
@@ -62,6 +63,7 @@
             aria-pressed={log.moods.includes(opt.id)}
             onclick={() => toggleMood(date, opt.id)}
           >
+            <MoodFace mood={opt.id} size={28} />
             {opt.label}
           </button>
         {/each}
@@ -129,13 +131,20 @@
   .chip:hover:not(.selected) {
     background: var(--surface-strong);
   }
+  .chip.mood {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-left: 0.4rem;
+  }
   .chip.selected {
-    background: var(--accent);
-    color: var(--accent-fg);
+    background: var(--blush);
+    color: var(--accent-ink);
+    font-weight: 650;
   }
   .chip.mood.selected {
-    background: var(--fg);
-    color: var(--bg);
+    --face: var(--surface);
+    --face-line: var(--accent-ink);
   }
   textarea {
     display: block;
@@ -148,7 +157,7 @@
     color: var(--fg);
     background: var(--surface);
     border: none;
-    border-radius: 16px;
+    border-radius: 22px;
   }
   textarea::placeholder {
     color: var(--muted);

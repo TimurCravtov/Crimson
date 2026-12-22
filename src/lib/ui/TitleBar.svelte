@@ -103,7 +103,8 @@
   .app {
     font-family: var(--display);
     font-weight: 600;
-    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+    font-size: 1.2rem;
     line-height: 1;
     color: var(--fg);
   }

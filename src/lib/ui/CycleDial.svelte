@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** The Crimson emblem drawn as a cycle: one thorn per day around a drop, with an orb that fills up as the days pass. */
+  /** The cycle as a flower with one petal per day. */
   import type { CyclePhase } from '../cycle/types'
 
   export interface DialDay {
@@ -15,17 +15,14 @@
     selected = $bindable(null),
     value,
     unit,
-    level,
   }: {
     days: DialDay[]
     today: number | null
     selected?: number | null
     value: string
     unit: string
-    level: number
   } = $props()
 
-  const BASE = 116
   const step = $derived(360 / days.length)
   const shown = $derived(selected ?? today)
 
@@ -34,21 +31,21 @@
     return `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`
   }
 
-  function thorn(d: DialDay) {
+  const REACH = { period: 146, late: 146, ovulation: 146, fertile: 138, plain: 129 }
+  const reach = (d: DialDay) => (d.day === shown ? 160 : REACH[d.kind])
+
+  function petal(d: DialDay) {
     const mid = (d.day - 0.5) * step
-    const w = step / 2 + 0.25
-    let len = { period: 40, late: 40, ovulation: 40, fertile: 30, plain: 22 }[d.kind]
-    if (d.day === shown) len = 58
-    // Each thorn leans clockwise, the way the cycle runs.
-    const lean = step * 0.42
-    return `M${at(mid - w, BASE - 3)} L${at(mid - w, BASE)} Q${at(mid - w * 0.15, BASE + len * 0.5)} ${at(mid + lean, BASE + len)} Q${at(mid + w * 0.55, BASE + len * 0.35)} ${at(mid + w, BASE)} L${at(mid + w, BASE - 3)}Z`
+    const w = step / 2
+    const tip = reach(d)
+    return `M${at(mid, 74)} C${at(mid - w * 1.1, 98)} ${at(mid - w * 1.9, tip)} ${at(mid, tip)} C${at(mid + w * 1.9, tip)} ${at(mid + w * 1.1, 98)} ${at(mid, 74)}Z`
   }
 
   function dayAt(e: PointerEvent): number | null {
     const box = (e.currentTarget as SVGElement).getBoundingClientRect()
     const x = ((e.clientX - box.left) / box.width - 0.5) * 360
     const y = ((e.clientY - box.top) / box.height - 0.5) * 360
-    if (Math.hypot(x, y) < 88) return null
+    if (Math.hypot(x, y) < 76) return null
     const deg = ((Math.atan2(y, x) * 180) / Math.PI + 450) % 360
     return Math.min(days.length, Math.floor(deg / step) + 1)
   }
@@ -83,34 +80,21 @@
   }}
   onkeydown={keydown}
 >
-  <defs>
-    <clipPath id="orb-clip"><circle cy="16" r="72" /></clipPath>
-  </defs>
-
-  <g class="thorns">
+  <g class="flower">
     {#each days as d (d.day)}
       <path
-        class={['thorn', d.kind, today !== null && d.day <= today && 'past', d.day === shown && 'shown']}
-        d={thorn(d)}
+        class={['petal', d.kind, today !== null && d.day <= today && 'past', d.day === shown && 'shown']}
+        d={petal(d)}
       />
     {/each}
   </g>
+  {#if shown !== null}
+    <circle class="pin" r="4.5" transform="rotate({(shown - 0.5) * step}) translate(0 -171)" />
+  {/if}
+  <circle class="heart" r="84" />
 
-  <circle class="body" r={BASE} />
-  <path class="drop" d="M0 -111 C10 -76 87 -62 87 12 A87 87 0 0 1 -87 12 C-87 -62 -10 -76 0 -111Z" />
-
-  <g clip-path="url(#orb-clip)">
-    <circle class="orb" cy="16" r="72" />
-    <g class="liquid" style:transform="translateY({88 - 152 * Math.min(1, level)}px)">
-      <path
-        class="wave"
-        d="M-216 0 Q-198 -7 -180 0 T-144 0 T-108 0 T-72 0 T-36 0 T0 0 T36 0 T72 0 T108 0 T144 0 V170 H-216Z"
-      />
-    </g>
-  </g>
-
-  <text class={['value', value.length > 2 && 'long']} y="34">{value}</text>
-  <text class="unit" y="61">{unit}</text>
+  <text class={['value', value.length > 2 && 'long']} y="16">{value}</text>
+  <text class="unit" y="42">{unit}</text>
 </svg>
 
 <style>
@@ -124,76 +108,62 @@
     -webkit-user-select: none;
     border-radius: 50%;
   }
-  .thorns {
-    animation: unfurl 520ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  .flower {
+    animation: bloom 700ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
   }
-  @keyframes unfurl {
+  @keyframes bloom {
     from {
-      transform: rotate(-28deg) scale(0.72);
+      transform: rotate(-20deg) scale(0.6);
+      opacity: 0;
     }
   }
-  .thorn {
+  .petal {
     fill: var(--mark-dim);
-    transition: d 220ms cubic-bezier(0.2, 0.9, 0.25, 1), fill 160ms ease;
+    stroke: var(--bg);
+    stroke-width: 2;
+    transition: d 260ms cubic-bezier(0.2, 0.9, 0.25, 1), fill 160ms ease;
   }
-  .thorn.past {
+  .petal.past {
     fill: var(--mark);
   }
-  .thorn.period,
-  .thorn.late {
+  .petal.fertile {
+    fill: var(--blush);
+  }
+  .petal.ovulation {
+    fill: var(--blush-strong);
+  }
+  .petal.shown {
+    fill: var(--muted);
+  }
+  .petal.period {
     fill: var(--accent);
   }
-  .thorn.late {
+  .petal.late {
+    fill: var(--flow-light);
+  }
+  .pin {
     fill: var(--accent-ink);
   }
-  .thorn.ovulation {
-    fill: var(--bg);
-    stroke: var(--fg);
-    stroke-width: 2;
-  }
-  .thorn.shown {
-    fill: var(--fg);
-  }
-  .thorn.shown.period,
-  .thorn.shown.late {
-    fill: var(--accent-ink);
-  }
-  .body {
-    fill: var(--surface-strong);
-  }
-  .drop {
-    fill: var(--bg);
-  }
-  .orb {
-    fill: var(--accent-deep);
-  }
-  .liquid {
-    transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .wave {
-    fill: var(--accent);
-    animation: drift 5s linear infinite;
-  }
-  @keyframes drift {
-    to {
-      transform: translateX(72px);
-    }
+  .heart {
+    fill: var(--surface);
   }
   text {
-    fill: #fff;
+    fill: var(--fg);
     text-anchor: middle;
     pointer-events: none;
   }
   .value {
     font-family: var(--display);
-    font-size: 92px;
-    font-weight: 600;
+    font-size: 72px;
+    font-weight: 500;
+    letter-spacing: -2px;
   }
   .value.long {
-    font-size: 62px;
+    font-size: 54px;
   }
   .unit {
+    fill: var(--muted);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 550;
   }
 </style>

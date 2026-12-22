@@ -1,58 +1,60 @@
 /* Neutral grays only (equal R, G and B). Crimson #860b1e comes from the emblem.
-   --accent fills shapes under white text, --accent-ink is the same hue lifted until it reads as text and marks. */
+   --accent fills shapes under white text, --accent-ink is for text and marks, --blush is a soft tint of it. */
 :root {
   color-scheme: light;
-  --bg: #e4e4e4;
-  --surface: #f3f3f3;
-  --surface-strong: #d0d0d0;
-  --mark-dim: #bcbcbc;
-  --mark: #7d7d7d;
-  --fg: #151515;
-  --muted: #595959;
+  --bg: #f0f0f0;
+  --surface: #ffffff;
+  --surface-strong: #e2e2e2;
+  --mark-dim: #dadada;
+  --mark: #b5b5b5;
+  --fg: #262626;
+  --muted: #666666;
   --accent: #860b1e;
   --accent-ink: #860b1e;
-  --accent-deep: #3d050e;
-  --flow-light: #aa5462;
-  --flow-medium: #98303f;
-  --shadow: 0 24px 60px rgb(0 0 0 / 0.22);
+  --blush: #f1d3d8;
+  --blush-strong: #dc9ba6;
+  --flow-light: #b9606f;
+  --flow-medium: #9f3447;
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.16);
 }
 
 :root[data-theme='dark'],
 :root[data-theme='black'] {
   color-scheme: dark;
-  --bg: #131313;
-  --surface: #1e1e1e;
-  --surface-strong: #2c2c2c;
-  --mark-dim: #3a3a3a;
-  --mark: #8a8a8a;
-  --fg: #f2f2f2;
-  --muted: #a0a0a0;
-  --accent: #a50e26;
-  --accent-ink: #f04a60;
-  --accent-deep: #2b060c;
-  --flow-light: #560714;
-  --flow-medium: #810b1e;
-  --shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+  --bg: #1b1b1b;
+  --surface: #272727;
+  --surface-strong: #363636;
+  --mark-dim: #3b3b3b;
+  --mark: #6a6a6a;
+  --fg: #f3f3f3;
+  --muted: #ababab;
+  --accent: #b3243c;
+  --accent-ink: #f58c9b;
+  --blush: #4d2a30;
+  --blush-strong: #96505c;
+  --flow-light: #7d3341;
+  --flow-medium: #982c3f;
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.5);
 }
 
 :root[data-theme='black'] {
   --bg: #000000;
-  --surface: #121212;
-  --surface-strong: #212121;
+  --surface: #161616;
+  --surface-strong: #282828;
   --mark-dim: #303030;
 }
 
 :root {
-  --divider: color-mix(in srgb, var(--fg) 10%, transparent);
+  --divider: color-mix(in srgb, var(--fg) 9%, transparent);
   --accent-fg: #ffffff;
-  --accent-soft: color-mix(in srgb, var(--accent) 22%, transparent);
-  --hatch: repeating-linear-gradient(
-    -45deg,
-    var(--accent-ink) 0 1.5px,
-    transparent 1.5px 6px
-  );
-  --display: 'Grenze Gotisch Variable', 'Grenze Gotisch', Georgia, serif;
-  font-family: 'Hanken Grotesk Variable', -apple-system, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --accent-soft: var(--blush);
+  --display: 'Fraunces Variable', Fraunces, Georgia, serif;
+  font-family: 'Figtree Variable', -apple-system, 'Segoe UI', Roboto, system-ui, sans-serif;
+}
+
+/* Every element set in the display face uses its softest, roundest cut. */
+* {
+  font-variation-settings: 'SOFT' 100, 'WONK' 0;
 }
 
 * {
@@ -228,9 +230,10 @@ input[type='checkbox'][role='switch']:checked::before {
 .page-title {
   margin: 0;
   font-family: var(--display);
-  font-size: 2.5rem;
-  font-weight: 600;
-  line-height: 1;
+  font-size: 2.05rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .section-label {
@@ -239,16 +242,18 @@ input[type='checkbox'][role='switch']:checked::before {
   font-weight: 650;
 }
 
-/* Rows separated by hairlines, straight on the page background */
+/* Soft rounded list; rows are separated by hairlines */
 .group {
-  border-block: 1px solid var(--divider);
+  padding: 0.3rem 1.1rem;
+  border-radius: 26px;
+  background: var(--surface);
 }
 
 .group > * + * {
   border-top: 1px solid var(--divider);
 }
 
-/* Logged symptoms are crimson, moods are gray */
+/* Logged symptoms are blush, moods are gray */
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -263,8 +268,8 @@ input[type='checkbox'][role='switch']:checked::before {
 }
 
 .tag.symptom {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--blush);
+  color: var(--accent-ink);
 }
 
 .tag.mood {

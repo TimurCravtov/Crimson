@@ -188,7 +188,7 @@
   }
   .page-title {
     flex: 1;
-    font-size: clamp(1.9rem, 9vw, 2.5rem);
+    font-size: clamp(1.6rem, 7.4vw, 2.05rem);
     white-space: nowrap;
   }
   .jump {
@@ -219,14 +219,14 @@
     color: var(--muted);
   }
   .grid {
-    row-gap: 6px;
+    row-gap: 12px;
   }
   .cell {
-    --r: 24px;
+    --r: 20px;
     position: relative;
     display: grid;
     place-items: center;
-    height: 48px;
+    height: 40px;
     padding: 0;
     border-radius: 0;
     font-weight: 600;
@@ -243,24 +243,23 @@
     border-end-end-radius: var(--r);
   }
   .cell.period {
-    background: var(--accent);
     color: #fff;
   }
-  .cell.period.light {
+  .cell.period .num {
+    background: var(--accent);
+  }
+  .cell.period.light .num {
     background: var(--flow-light);
   }
-  .cell.period.medium {
+  .cell.period.medium .num {
     background: var(--flow-medium);
   }
-  .cell.predicted {
-    background: var(--hatch);
-  }
-  /* A solid patch keeps the number readable on the hatching */
   .cell.predicted .num {
-    background: var(--bg);
+    border: 1.5px dashed var(--accent-ink);
+    color: var(--accent-ink);
   }
   .cell.fertile {
-    background: var(--surface-strong);
+    background: var(--blush);
   }
   .cell.outside:not(.selected) {
     opacity: 0.32;
@@ -271,25 +270,24 @@
   .num {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
   }
   .cell.ovulation .num {
-    box-shadow: inset 0 0 0 2px var(--fg);
+    background: var(--blush-strong);
   }
-  .cell.today .num {
+  .cell.today:not(.period) .num {
     font-weight: 800;
-    text-decoration: underline 2.5px;
-    text-underline-offset: 4px;
+    color: var(--accent-ink);
   }
   .cell.selected .num {
-    background: var(--fg);
-    color: var(--bg);
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
   }
   .dot {
     position: absolute;
-    bottom: 3px;
+    bottom: 7px;
     width: 4px;
     height: 4px;
     border-radius: 50%;
@@ -322,14 +320,17 @@
     );
   }
   .sw.predicted {
-    background: var(--hatch);
+    width: 14px;
+    height: 14px;
+    border: 1.5px dashed var(--accent-ink);
   }
   .sw.fertile {
-    background: var(--surface-strong);
+    background: var(--blush);
   }
   .sw.ovulation {
-    width: 13px;
-    box-shadow: inset 0 0 0 2px var(--fg);
+    width: 14px;
+    height: 14px;
+    background: var(--blush-strong);
   }
 
   .inspector {
@@ -337,7 +338,7 @@
     align-content: start;
     gap: 1rem;
     padding: 1.2rem;
-    border-radius: 22px;
+    border-radius: 28px;
     background: var(--surface);
   }
   .day {
@@ -348,8 +349,8 @@
   .big {
     min-width: 3.4rem;
     font-family: var(--display);
-    font-size: 4rem;
-    font-weight: 600;
+    font-size: 3.2rem;
+    font-weight: 500;
     line-height: 0.85;
     text-align: center;
   }
@@ -376,12 +377,12 @@
       align-items: start;
     }
     .cell {
-      --r: 30px;
-      height: 60px;
+      --r: 24px;
+      height: 48px;
     }
     .num {
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
     }
     .inspector {
       margin-top: 60px;

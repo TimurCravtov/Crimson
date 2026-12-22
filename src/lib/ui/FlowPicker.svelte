@@ -41,19 +41,22 @@
     align-items: center;
     gap: 0.45rem;
     padding: 0.7rem 0 0.6rem;
-    border-radius: 14px;
+    border-radius: 22px;
     font-size: 0.84rem;
     font-weight: 550;
     color: var(--muted);
   }
-  button:hover {
-    background: var(--surface);
+  button:hover:not([aria-checked='true']) {
+    background: var(--surface-strong);
   }
   .shell {
     fill: var(--surface-strong);
   }
+  button[aria-checked='true'] .shell {
+    fill: var(--surface);
+  }
   .fill {
-    fill: var(--accent);
+    fill: var(--flow-medium);
   }
   .slash {
     stroke: var(--muted);
@@ -61,9 +64,8 @@
     stroke-linecap: round;
   }
   button[aria-checked='true'] {
-    background: var(--surface);
-    box-shadow: inset 0 0 0 2px var(--fg);
-    color: var(--fg);
+    background: var(--blush);
+    color: var(--accent-ink);
     font-weight: 700;
   }
 </style>

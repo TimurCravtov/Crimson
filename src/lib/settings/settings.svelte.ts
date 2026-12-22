@@ -2,10 +2,10 @@ export type ThemeName = 'system' | 'light' | 'dark' | 'black'
 
 /** Every theme is a pair of neutral grays; the colours themselves live in style.css under [data-theme]. */
 export const THEMES: { id: ThemeName; label: string; swatch: [string, string] }[] = [
-  { id: 'system', label: 'System', swatch: ['#e4e4e4', '#131313'] },
-  { id: 'light', label: 'Ash', swatch: ['#e4e4e4', '#f3f3f3'] },
-  { id: 'dark', label: 'Graphite', swatch: ['#131313', '#2c2c2c'] },
-  { id: 'black', label: 'Black', swatch: ['#000000', '#212121'] },
+  { id: 'system', label: 'System', swatch: ['#f0f0f0', '#1b1b1b'] },
+  { id: 'light', label: 'Ash', swatch: ['#f0f0f0', '#ffffff'] },
+  { id: 'dark', label: 'Graphite', swatch: ['#1b1b1b', '#363636'] },
+  { id: 'black', label: 'Black', swatch: ['#000000', '#282828'] },
 ]
 
 const KEY = 'crimson-ui-settings'

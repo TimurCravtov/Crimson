@@ -1,6 +1,6 @@
 import { mount } from 'svelte'
-import '@fontsource-variable/grenze-gotisch'
-import '@fontsource-variable/hanken-grotesk'
+import '@fontsource-variable/fraunces/full.css'
+import '@fontsource-variable/figtree'
 import './style.css'
 import App from './App.svelte'
 

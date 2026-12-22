@@ -325,7 +325,7 @@
     display: flex;
     align-items: center;
     border-radius: 999px;
-    background: var(--surface);
+    background: var(--bg);
   }
   .stepper button {
     display: grid;
@@ -347,7 +347,7 @@
     display: flex;
     padding: 3px;
     border-radius: 999px;
-    background: var(--surface);
+    background: var(--bg);
   }
   .seg button {
     height: 38px;
@@ -356,8 +356,8 @@
     font-weight: 600;
   }
   .seg button.active {
-    background: var(--fg);
-    color: var(--bg);
+    background: var(--blush);
+    color: var(--accent-ink);
   }
 
   .mock p {
@@ -379,8 +379,9 @@
     background: var(--surface-strong);
   }
   .states button[aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--accent-fg);
+    background: var(--blush);
+    color: var(--accent-ink);
+    font-weight: 650;
   }
 
   .themes {
@@ -403,7 +404,7 @@
     place-items: center;
     width: 100%;
     height: 62px;
-    border-radius: 14px;
+    border-radius: 20px;
     box-shadow: inset 0 0 0 1px var(--divider);
   }
   .swatch i {

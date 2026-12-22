@@ -1,10 +1,11 @@
 <script lang="ts">
   import { addDays, diffDays, formatRelativeDays, formatShortDate, fromIso, todayIso } from '../cycle/dates'
   import { phaseForDay, phaseMeta } from '../cycle/predictions'
-  import { cycleData, loadScenario, setFlow, togglePeriodToday, useStats } from '../cycle/store.svelte'
+  import { cycleData, loadScenario, setFlow, toggleMood, togglePeriodToday, useStats } from '../cycle/store.svelte'
   import { MOOD_OPTIONS, SYMPTOM_OPTIONS, isPeriodFlow } from '../cycle/types'
   import CycleDial, { type DialDay } from '../ui/CycleDial.svelte'
   import FlowPicker from '../ui/FlowPicker.svelte'
+  import MoodFace from '../ui/MoodFace.svelte'
   import Icon from '../ui/Icon.svelte'
 
   let { onOpenDay, onOpenCalendar }: { onOpenDay: (date: string) => void; onOpenCalendar: () => void } = $props()
@@ -46,7 +47,7 @@
   /** What the orb and the sentence under it say, for today or for the day picked on the dial. */
   const view = $derived.by(() => {
     if (!stats.hasHistory || cycleStart === null) {
-      return { value: '?', unit: 'no cycle yet', title: 'Log your first period', text: 'Predictions start from the first day you log.' }
+      return { value: 'Hi', unit: 'nice to meet you', title: 'When did your last period start?', text: 'Log it and this flower starts to fill in.' }
     }
     if (selected !== null) {
       const day = days[selected - 1]
@@ -60,29 +61,23 @@
     }
     const phase = phaseMeta(stats.currentPhase)
     if (stats.isOnPeriodToday) {
-      return { value: String(stats.periodDayToday ?? 1), unit: 'day of period', title: phase.label, text: phase.description }
+      return { value: String(stats.periodDayToday ?? 1), unit: 'day of period', title: `Day ${stats.periodDayToday ?? 1} of your period`, text: phase.description }
     }
     if (stats.isLate) {
       return {
         value: String(stats.lateByDays),
         unit: stats.lateByDays === 1 ? 'day late' : 'days late',
-        title: 'Your period is late',
+        title: 'A little later than usual',
         text: `It was expected on ${formatShortDate(stats.nextPeriodStart!)}. A few days either way is common.`,
       }
     }
     const left = stats.daysUntilNextPeriod ?? 0
     return {
-      value: String(left),
-      unit: left === 1 ? 'day left' : 'days left',
-      title: left === 0 ? 'Period expected today' : phase.label,
+      value: String(stats.currentCycleDay ?? 1),
+      unit: 'day of cycle',
+      title: left === 0 ? 'Your period may start today' : `Period in about ${plural(left, 'day')}`,
       text: phase.description,
     }
-  })
-
-  const level = $derived.by(() => {
-    if (!stats.hasHistory) return 0
-    if (selected === null && (stats.isOnPeriodToday || stats.isLate)) return 1
-    return (selected ?? stats.currentCycleDay ?? 0) / days.length
   })
 
   const upcoming = $derived.by(() => {
@@ -102,10 +97,7 @@
     return items.sort((a, b) => a.date.localeCompare(b.date))
   })
 
-  const labels = (ids: string[], options: { id: string; label: string }[]) =>
-    ids.map((id) => options.find((o) => o.id === id)?.label ?? id)
-  const symptoms = $derived(labels(todayLog.symptoms, SYMPTOM_OPTIONS))
-  const moods = $derived(labels(todayLog.moods, MOOD_OPTIONS))
+  const symptoms = $derived(todayLog.symptoms.map((id) => SYMPTOM_OPTIONS.find((o) => o.id === id)?.label ?? id))
   const note = $derived(todayLog.note.trim())
 
   const heading = fromIso(today).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
@@ -115,7 +107,7 @@
   <section class="hero">
     <h1>{heading}</h1>
     <div class="dial-wrap">
-      <CycleDial {days} today={stats.currentCycleDay} bind:selected value={view.value} unit={view.unit} {level} />
+      <CycleDial {days} today={stats.currentCycleDay} bind:selected value={view.value} unit={view.unit} />
     </div>
 
     <div class="says" aria-live="polite">
@@ -146,8 +138,20 @@
 
   <div class="side">
     <section>
+      <h2 class="section-label">How do you feel today?</h2>
+      <div class="moods">
+        {#each MOOD_OPTIONS as opt (opt.id)}
+          <button aria-pressed={todayLog.moods.includes(opt.id)} onclick={() => toggleMood(today, opt.id)}>
+            <MoodFace mood={opt.id} size={46} />
+            {opt.label}
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <section>
       <h2 class="section-label">Flow today</h2>
-      <FlowPicker value={todayLog.flow} onPick={(flow) => setFlow(today, flow)} />
+      <div class="panel"><FlowPicker value={todayLog.flow} onPick={(flow) => setFlow(today, flow)} /></div>
     </section>
 
     {#if upcoming.length}
@@ -169,15 +173,14 @@
     {/if}
 
     <section>
-      <h2 class="section-label">Journal</h2>
+      <h2 class="section-label">Symptoms and notes</h2>
       <button class="journal" onclick={() => onOpenDay(today)}>
         <span class="j-body">
-          {#if !symptoms.length && !moods.length && !note}
-            <span class="j-empty">Add symptoms, mood or a note</span>
+          {#if !symptoms.length && !note}
+            <span class="j-empty">Anything to remember about today?</span>
           {:else}
             <span class="tags">
               {#each symptoms as label (label)}<span class="tag symptom">{label}</span>{/each}
-              {#each moods as label (label)}<span class="tag mood">{label}</span>{/each}
             </span>
             {#if note}<span class="note">{note}</span>{/if}
           {/if}
@@ -210,16 +213,18 @@
     padding: 0.4rem 0.6rem 0;
   }
   .says {
-    min-height: 5.4rem;
+    min-height: 5rem;
     max-width: 21rem;
     margin-top: 0.6rem;
   }
   .says h2 {
     margin: 0;
     font-family: var(--display);
-    font-size: 2.1rem;
-    font-weight: 600;
-    line-height: 1.1;
+    font-size: 1.75rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
   }
   .says p {
     margin: 0.3rem 0 0;
@@ -256,7 +261,6 @@
   }
   .upcoming {
     margin: 0;
-    padding: 0;
     list-style: none;
   }
   .upcoming li {
@@ -284,25 +288,53 @@
   .mark {
     width: 16px;
     height: 16px;
-    margin: 0 4px;
+    margin: 0 2px;
     border-radius: 0 50% 50% 50%;
     rotate: 45deg;
-    background: var(--mark);
+    background: var(--blush);
   }
   .mark.period {
     background: var(--accent);
   }
   .mark.ovulation {
-    background: none;
-    border: 2px solid var(--fg);
+    background: var(--blush-strong);
+  }
+  .moods {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem 0.25rem;
+  }
+  .moods button {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 0;
+    font-size: 0.87rem;
+    font-weight: 550;
+    color: var(--muted);
+    --face: var(--surface);
+  }
+  .moods button:hover {
+    --face: var(--surface-strong);
+  }
+  .moods button[aria-pressed='true'] {
+    color: var(--accent-ink);
+    font-weight: 700;
+    --face: var(--blush);
+    --face-line: var(--accent-ink);
+  }
+  .panel {
+    padding: 0.4rem;
+    border-radius: 26px;
+    background: var(--surface);
   }
   .journal {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.9rem 1rem;
-    border-radius: 16px;
+    padding: 1.05rem 1.2rem;
+    border-radius: 26px;
     background: var(--surface);
     text-align: left;
   }

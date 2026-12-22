@@ -226,22 +226,22 @@ export function phaseMeta(phase: CyclePhase): { label: string; description: stri
     case 'menstrual':
       return {
         label: 'Menstrual phase',
-        description: 'Rest, stay hydrated, and track flow and comfort as your cycle begins.',
+        description: 'Be gentle with yourself. Warmth and rest can help with cramps.',
       }
     case 'follicular':
       return {
         label: 'Follicular phase',
-        description: 'Energy typically builds steadily as your body prepares for ovulation.',
+        description: 'Energy often picks up around now. A good time for plans.',
       }
     case 'ovulation':
       return {
-        label: 'Ovulation window',
-        description: 'Peak fertility window around estimated ovulation day.',
+        label: 'Ovulation phase',
+        description: 'These are your most fertile days, by estimate.',
       }
     case 'luteal':
       return {
         label: 'Luteal phase',
-        description: 'Winding down toward your next cycle. Good time to note PMS symptoms.',
+        description: 'Things may slow down a little before your period. That is normal.',
       }
     default:
       return {
