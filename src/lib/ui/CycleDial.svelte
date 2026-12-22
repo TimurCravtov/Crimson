@@ -127,10 +127,10 @@
     fill: var(--mark);
   }
   .petal.fertile {
-    fill: var(--blush);
+    fill: var(--fertile);
   }
   .petal.ovulation {
-    fill: var(--blush-strong);
+    fill: var(--ovulation);
   }
   .petal.shown {
     fill: var(--muted);

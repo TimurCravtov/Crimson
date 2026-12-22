@@ -1,5 +1,6 @@
 /* Neutral grays only (equal R, G and B). Crimson #860b1e comes from the emblem.
-   --accent fills shapes under white text, --accent-ink is for text and marks, --blush is a soft tint of it. */
+   --accent fills shapes under white text, --accent-ink is for text and marks, --blush is a soft tint of it.
+   Crimson means period: --fertile and --ovulation keep the green and orange of the calendar export. */
 :root {
   color-scheme: light;
   --bg: #f0f0f0;
@@ -12,7 +13,8 @@
   --accent: #860b1e;
   --accent-ink: #860b1e;
   --blush: #f1d3d8;
-  --blush-strong: #dc9ba6;
+  --fertile: #c9dfd0;
+  --ovulation: #e8ae45;
   --flow-light: #b9606f;
   --flow-medium: #9f3447;
   --shadow: 0 24px 60px rgb(0 0 0 / 0.16);
@@ -31,7 +33,8 @@
   --accent: #b3243c;
   --accent-ink: #f58c9b;
   --blush: #4d2a30;
-  --blush-strong: #96505c;
+  --fertile: #2f4a39;
+  --ovulation: #d99c35;
   --flow-light: #7d3341;
   --flow-medium: #982c3f;
   --shadow: 0 24px 60px rgb(0 0 0 / 0.5);

@@ -51,12 +51,12 @@
     margin: 0 2px;
     border-radius: 0 50% 50% 50%;
     rotate: 45deg;
-    background: var(--blush);
+    background: var(--fertile);
   }
   .period {
     background: var(--accent);
   }
   .ovulation {
-    background: var(--blush-strong);
+    background: var(--ovulation);
   }
 </style>

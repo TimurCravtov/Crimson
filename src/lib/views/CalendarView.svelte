@@ -259,7 +259,7 @@
     color: var(--accent-ink);
   }
   .cell.fertile {
-    background: var(--blush);
+    background: var(--fertile);
   }
   .cell.outside:not(.selected) {
     opacity: 0.32;
@@ -274,12 +274,13 @@
     height: 40px;
     border-radius: 50%;
   }
-  .cell.ovulation .num {
-    background: var(--blush-strong);
-  }
   .cell.today:not(.period) .num {
     font-weight: 800;
     color: var(--accent-ink);
+  }
+  .cell.ovulation:not(.period) .num {
+    background: var(--ovulation);
+    color: #262626;
   }
   .cell.selected .num {
     outline: 2px solid var(--fg);
@@ -325,12 +326,12 @@
     border: 1.5px dashed var(--accent-ink);
   }
   .sw.fertile {
-    background: var(--blush);
+    background: var(--fertile);
   }
   .sw.ovulation {
     width: 14px;
     height: 14px;
-    background: var(--blush-strong);
+    background: var(--ovulation);
   }
 
   .inspector {
